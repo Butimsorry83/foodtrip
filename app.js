@@ -207,6 +207,41 @@ async function ghPutFiles(files, msg) {                              // 사진 �
     } catch (e) { if (attempt === 2) throw e; await new Promise(r => setTimeout(r, 1200)); }   // 그 사이 다른 저장이 끼면 다시
   }
 }
+/* 12/05 동영상 — 기기에서 최대 30초 · 720p로 다시 녹화해 저장 (원본은 올리지 않음) */
+const VID_MAX = 30;
+function vidSlides(vids, off = 0, tot = 0) {   /* 12/05 글 보기 사진 넘김 안에 동영상 칸 */
+  return (vids || []).map((x, j) => `<div class="jr-ph jr-vid${off + j === 0 ? ' on' : ''}"><video poster="${photoUrl(x.poster)}" controls playsinline preload="none"><source src="${esc(x.path)}"><source src="${vidUrl(x.path)}"></video>${tot > 1 ? `<span class="n">${off + j + 1}/${tot}</span>` : ''}<span class="vtag">🎬 ${x.dur || ''}초</span></div>`).join(''); }
+function vidUrl(path) { return /^(blob:|data:|https?:)/.test(path || '') ? path : rawUrl(path); }
+function blobB64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); }); }
+function vidMeta(file) { return new Promise((res, rej) => { const v = document.createElement('video'), url = URL.createObjectURL(file); v.preload = 'metadata'; v.muted = true; v.playsInline = true; v.src = url;
+  v.onloadedmetadata = () => res({ url, dur: v.duration || 0, w: v.videoWidth, h: v.videoHeight }); v.onerror = () => rej(new Error('이 영상은 읽을 수 없어요')); }); }
+async function shrinkVideo(file, start = 0, len = VID_MAX, onProg) {
+  if (!window.MediaRecorder) throw new Error('이 브라우저는 영상 줄이기를 못 해요 (크롬 권장)');
+  const v = document.createElement('video'), url = URL.createObjectURL(file); v.src = url; v.playsInline = true; v.preload = 'auto'; v.muted = false; v.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px'; document.body.appendChild(v);
+  try {
+    await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('이 영상은 읽을 수 없어요')); });
+    const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight, 1)), W = Math.max(2, Math.round(v.videoWidth * k / 2) * 2), H = Math.max(2, Math.round(v.videoHeight * k / 2) * 2);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const end = Math.min(v.duration || len, start + len);
+    v.currentTime = start; await new Promise(r => { v.onseeked = r; setTimeout(r, 1500); });
+    g.drawImage(v, 0, 0, W, H); const poster = cv.toDataURL('image/jpeg', .8).split(',')[1];
+    let aud = [], ac = null; const cap = v.captureStream || v.mozCaptureStream;
+    if (cap) { try { aud = cap.call(v).getAudioTracks(); } catch {} }
+    if (!aud.length) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); src.connect(dst); aud = dst.stream.getAudioTracks(); } catch {} }
+    if (cap) v.muted = true;   // 소리는 녹음 쪽으로만 (스피커로는 안 나감)
+    const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...aud]);
+    const mime = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2200000, audioBitsPerSecond: 96000 }), chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    rec.start(1000); await v.play();
+    await new Promise(done => { const tick = () => { g.drawImage(v, 0, 0, W, H); onProg?.(Math.min(len, v.currentTime - start), end - start);
+      if (v.ended || v.currentTime >= end) return done(); (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)); }; tick(); });
+    v.pause(); rec.stop(); await stopped; stream.getTracks().forEach(t => t.stop()); try { ac?.close(); } catch {}
+    const type = (rec.mimeType || mime || 'video/webm').split(';')[0], blob = new Blob(chunks, { type });
+    return { blob, ext: /mp4/.test(type) ? 'mp4' : 'webm', poster, dur: Math.round(end - start), w: W, h: H };
+  } finally { v.remove(); URL.revokeObjectURL(url); }
+}
 /* 이미지 → 최대 1280px JPEG base64 */
 function resizeImage(file, max = 1280) {
   return new Promise((res, rej) => {
@@ -805,7 +840,7 @@ function bindReorder(grid, getList, redraw) {
 }
 function openVisitForm(p, edit, back) {                          // 시안 07: 방문 기록 · 내 사진 올리기 (edit = 기존 기록 편집)
   const di = distInfo(p); const mealNow = (() => { const h = new Date().getHours(); return h < 11 ? '아침' : h < 15 ? '점심' : h < 17 ? '간식' : '저녁'; })();
-  const st = edit ? { photos: (edit.photos?.length ? edit.photos : edit.photo ? [edit.photo] : []).map(path => ({ path, url: photoUrl(path) })), rating: edit.rating || 0, who: new Set(edit.who || []), menu: (edit.menu || []).map(m => typeof m === 'string' ? m : m.name || '') } : { photos: [], rating: 0, who: new Set(coreFamily()),   /* 11/07 기본 = 우리 가족(아빠·엄마·하준·이준) · 친척은 그때그때 */ menu: [] };
+  const st = edit ? { photos: (edit.photos?.length ? edit.photos : edit.photo ? [edit.photo] : []).map(path => ({ path, url: photoUrl(path) })), videos: (edit.videos || []).map(x => ({ ...x })), rating: edit.rating || 0, who: new Set(edit.who || []), menu: (edit.menu || []).map(m => typeof m === 'string' ? m : m.name || '') } : { photos: [], videos: [], rating: 0, who: new Set(coreFamily()),   /* 11/07 기본 = 우리 가족(아빠·엄마·하준·이준) · 친척은 그때그때 */ menu: [] };
   const d0 = edit?.date || today();
   const dateTxt = iso => { const d = new Date(iso + 'T00:00:00'); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${DAYS[d.getDay()]})`; };
   openSheet(`<div class="vf-sheet">
@@ -813,6 +848,7 @@ function openVisitForm(p, edit, back) {                          // 시안 07: �
     <div class="vf-scroll">
       <div class="vf-place">${thumbHtml(p, 'tile')}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><p class="cap">${esc(areaOf(p))}${di ? ` · ${fmtKm(di.km)}km` : ''}</p></div></div>
       <div class="vsec"><h4>사진 <span class="cap3">장수 제한 없음 · 첫 장이 표지</span></h4><div class="vgrid" id="vgrid"></div><p class="cap3" style="margin-top:8px">기기에서 1280px로 줄여 저장 · 원본은 올리지 않음${S.token || OFFLINE ? '' : ' · <b>GitHub 토큰 없으면 사진은 이 기기에만 남음</b>'}</p><input type="file" id="vfile" accept="image/*" multiple hidden></div>
+      <div class="vsec"><h4>동영상 <span class="cap3">한 편 최대 ${VID_MAX}초 · 720p로 줄여 저장</span></h4><div class="vvids" id="vvids"></div><div id="vvtrim"></div><p class="cap3" style="margin-top:8px">기기에서 다시 녹화하듯 줄여요 · 줄이는 동안(최대 ${VID_MAX}초) 화면을 켜 두세요${S.token || OFFLINE ? '' : ' · <b>GitHub 토큰이 있어야 저장돼요</b>'}</p><input type="file" id="vvfile" accept="video/*" hidden></div>
       <div class="vsec"><h4>날짜</h4><label class="field vdate-f"><input type="date" id="vdate" class="num" value="${d0}" max="${today()}"><span class="cap" id="vdate-txt">${dateTxt(d0).slice(-3)}</span><select id="vmeal" class="cap" style="margin-left:auto">${['아침', '점심', '간식', '저녁', '야식'].map(m => `<option${m === (edit?.meal || mealNow) ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
         <div class="vtrip"><label class="cap">마지막 날 <span class="cap3">(여행이면)</span><input type="date" id="vend" class="num" value="${esc(edit?.dateEnd || '')}" max="${today()}"></label><label class="ti-chk" style="margin:0"><input type="checkbox" id="vtie" ${(edit?.trip || (p.country && p.country !== 'KR')) ? 'checked' : ''}> ✈ 여행으로도 묶기</label></div></div>
       <div class="vsec"><h4>함께 간 사람</h4><div class="chips" id="vwho">${[...new Set([...familyNames(), ...st.who])].map(n => `<button type="button" class="chip${st.who.has(n) ? ' on' : ''}" data-who="${esc(n)}">${esc(n)}</button>`).join('')}<button type="button" class="chip" data-who="+">+ 손님</button></div></div>
@@ -827,6 +863,20 @@ function openVisitForm(p, edit, back) {                          // 시안 07: �
   bindReorder($('#vgrid'), () => st.photos, drawPhotos);
   const drawMenu = () => { $('#vmenu').innerHTML = st.menu.map((m, i) => `<button type="button" class="chip soft" data-rmmenu="${i}">${esc(m)} ✕</button>`).join('') + '<button type="button" class="chip" data-menu="+">+ 메뉴</button>'; };
   const drawStars = () => { $$('#vstars [data-r]').forEach(x => { const n = +x.dataset.r; x.classList.toggle('on', n <= st.rating); x.classList.toggle('half', n - .5 === st.rating); }); $('#vval').textContent = st.rating ? (st.rating % 1 ? st.rating.toFixed(1) : st.rating + '.0') : '—'; };
+  const drawVids = () => { $('#vvids').innerHTML = st.videos.map((x, i) => `<div class="vvid"><img src="${x.posterB64 ? 'data:image/jpeg;base64,' + x.posterB64 : photoUrl(x.poster)}" alt=""><span class="pl">▶</span><span class="d num">0:${String(x.dur || 0).padStart(2, '0')}</span><button type="button" class="x" data-vrm="${i}" title="빼기">✕</button></div>`).join('') + `<button type="button" class="vvadd" data-act="addvid"><b>＋</b><span>동영상 추가</span></button>`; };
+  drawVids();
+  $('#vvfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let m; try { m = await vidMeta(f); } catch (er) { return toast(er.message); }
+    const long = m.dur > VID_MAX + .5, box = $('#vvtrim');
+    box.innerHTML = `<div class="vvtrim"><video src="${m.url}" playsinline muted controls preload="metadata"></video><div class="vvt-r">${long ? `<label class="cap">${VID_MAX}초 고르기 · 시작 <b class="num" id="vvst">0:00</b><input type="range" id="vvs" min="0" max="${Math.floor(m.dur - VID_MAX)}" step="1" value="0"></label>` : `<p class="cap">${Math.round(m.dur)}초 · 그대로 줄여서 넣어요</p>`}
+      <div class="vvt-b"><button type="button" class="btn-line" data-act="vvcancel">취소</button><button type="button" class="btn-pri" data-act="vvgo">${long ? `이 ${VID_MAX}초 넣기` : '넣기'}</button></div><div class="vvbar"><i></i></div></div></div>`;
+    const vv = box.querySelector('video'), sl = $('#vvs'); if (sl) sl.oninput = () => { const t = +sl.value; $('#vvst').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; vv.currentTime = t; };
+    box.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation();
+      if (b.dataset.act === 'vvcancel') { box.innerHTML = ''; URL.revokeObjectURL(m.url); return; }
+      if (b.dataset.act === 'vvgo') { b.disabled = true; vv.pause(); const bar = box.querySelector('.vvbar i'); b.textContent = '줄이는 중…';
+        try { const r = await shrinkVideo(f, sl ? +sl.value : 0, VID_MAX, (t, n) => { bar.style.width = Math.round(t / n * 100) + '%'; b.textContent = `줄이는 중 ${Math.round(t)}/${Math.round(n)}초`; });
+          if (r.blob.size > 40e6) throw new Error('줄여도 너무 커요 (40MB 초과) · 더 짧게 골라 주세요');
+          st.videos.push({ blob: r.blob, ext: r.ext, posterB64: r.poster, dur: r.dur, w: r.w, h: r.h }); S.sheetDirty = true; box.innerHTML = ''; URL.revokeObjectURL(m.url); drawVids(); toast(`🎬 ${r.dur}초 · ${(r.blob.size / 1e6).toFixed(1)}MB 준비 완료`, 3000); }
+        catch (er) { b.disabled = false; b.textContent = '다시 넣기'; toast(er.message || '영상을 줄이지 못했어요', 3500); } } }; };
   drawPhotos(); drawMenu(); if (st.rating) drawStars();
   $('#vdate').onchange = e => { $('#vdate-txt').textContent = dateTxt(e.target.value || today()).slice(-3); };   // 요일 표시
   $('#vdate').addEventListener('pointerup', e => { if (e.pointerType === 'touch') { try { e.target.showPicker(); } catch {} } });   /* PC는 kbDates가 글자 칸으로 */   /* 11/06 폰: 칸 어디를 눌러도 달력 · PC: 숫자 키보드로 입력(달력 아이콘은 그대로) */
@@ -836,6 +886,8 @@ function openVisitForm(p, edit, back) {                          // 시안 07: �
     if (b.dataset.act === 'back') return back ? back() : openDetail(p.id);
     if (b.dataset.act === 'vdelete') { if (!b.dataset.c) { b.dataset.c = 1; b.textContent = '정말 삭제?'; return; } p.visitLog = (p.visitLog || []).filter(v => v !== edit); p.visits = Math.max(0, (p.visits || 1) - 1); markDirty(); toast('기록 삭제'); return back ? back() : openDetail(p.id); }
     if (b.dataset.act === 'addphoto') return $('#vfile').click();
+    if (b.dataset.act === 'addvid') { if (!S.token && !OFFLINE) return toast('동영상은 GitHub 토큰이 있는 기기에서 올릴 수 있어요', 3000); return $('#vvfile').click(); }
+    if (b.dataset.vrm != null) { if (!confirm('이 동영상을 뺄까요? (저장하면 적용)')) return; st.videos.splice(+b.dataset.vrm, 1); S.sheetDirty = true; drawVids(); return; }
     if (b.dataset.act === 'storykit') return copyStoryKit([{ p, v: { ...edit, memo: $('#vmemo').value.trim() || edit.memo, rating: st.rating || edit.rating, who: [...st.who], menu: st.menu } }]);
     if (b.dataset.act === 'storydraft') { const ta = $('#vstory'); if (ta.value.trim() && ta.dataset.draft !== ta.value && !confirm('지금 쓴 본문을 초안으로 바꿀까요?')) return; st.draftN = (st.draftN ?? -1) + 1;
       const v = { ...(edit || {}), id: edit?.id || p.id + ($('#vdate').value || ''), date: $('#vdate').value, meal: $('#vmeal')?.value, memo: $('#vmemo').value.trim(), rating: st.rating || edit?.rating || 0, who: [...st.who], menu: st.menu, photos: st.photos.map(x => x.path || x.url) };
@@ -855,6 +907,12 @@ function openVisitForm(p, edit, back) {                          // 시안 07: �
       { const p2 = placeById(p.id); if (p2 && p2 !== p) { if (edit) edit = (p2.visitLog || []).find(v => v.id === edit.id) || edit; p = p2; } }   /* 11/07 사진 올리는 동안 다른 기기 저장과 합쳐지면 장소 객체가 바뀜 → 새 객체에 기록 (기록이 사라지던 문제) */
       let ui = 0; for (const ph of st.photos) { if (ph.path) entry.photos.push(ph.path); else if (up[ui]) entry.photos.push(up[ui++].path); }
       entry.photo = entry.photos[0] || null;
+      { const nv = st.videos.filter(x => x.blob), ts = Date.now(), out = [];   /* 12/05 동영상 + 표지 그림 — 커밋 1번 */
+        if (nv.length) { $('.vf-foot .btn-pri').textContent = '동영상 올리는 중…'; const files = [];
+          for (const [i, x] of nv.entries()) { const base = `${entry.date}_${ts}_${i}`; x.path = `videos/${p.id}/${base}.${x.ext}`; x.poster = `photos/${p.id}/${base}_v.jpg`; files.push({ path: x.path, b64: await blobB64(x.blob) }, { path: x.poster, b64: x.posterB64 }); }
+          try { await ghPutFiles(files, `jjtrip: video ×${nv.length} (${p.id})`); } catch (er) { toast('동영상 올리기 실패 — 다시 저장해 주세요 · ' + er.message, 4000); $$('[data-act=save]').forEach(x => { x.disabled = false; }); $('.vf-foot .btn-pri').textContent = edit ? '수정 저장' : '기록 저장하고 스탬프 찍기'; return; } }
+        for (const x of st.videos) if (x.path) out.push({ path: x.path, poster: x.poster, dur: x.dur, w: x.w, h: x.h });
+        entry.videos = out.length ? out : null; }
       if (p.type === 'restaurant' && entry.dateEnd && entry.dateEnd > (entry.date || '')) { p.type = 'spot'; setTimeout(() => toast('여러 날 여행이라 유형을 휴양지로 바꿨어요', 3000), 1800); }   /* 11/08 삼척시 사례 */
       if ($('#vtie')?.checked) { const tt = tieVisitTrip(p, { ...edit, ...entry, trip: edit?.trip }); if (tt) { entry.trip = tt.id; setTimeout(() => toast(`✈ 「${tt.title || tripCity(tt)}」 여행에 묶음`, 3000), 900); } } else entry.trip = null;
       if (edit) { Object.assign(edit, entry); p.visitLog.sort((a, b) => (a.date || '').localeCompare(b.date || '')); markDirty(); toast('기록 수정'); return back ? back() : openDetail(p.id); }
@@ -3094,12 +3152,13 @@ function openTripPost(t, opts = {}) {   /* 11/08 여행 사진 — 기존 인스
   const cv = Math.max(0, ps.findIndex(x => x.path === t.coverPhoto)), list = cv ? [ps[cv], ...ps.filter((_, i) => i !== cv)] : ps, urls = list.map(x => photoUrl(x.path));
   const dow = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? '' : ` (${DAYS[x.getDay()]})`; }, ov = t.country && t.country !== 'KR';
   const page = !!opts.page, box = page ? $('#journal') : null;
-  const sb = LS.get('tpPostSb', false) === true, aps = tripAllPhotos(t), avs = tripVisits(t);   /* 11/08 여행 글 보기도 인스타 ↔ 스크랩북 */
+  const sb = LS.get('tpPostSb', false) === true, aps = tripAllPhotos(t), avs = tripVisits(t);
+  const tvids = avs.flatMap(e => e.v.videos || []);   /* 12/05 그 여행 기록의 동영상 */   /* 11/08 여행 글 보기도 인스타 ↔ 스크랩북 */
   const html = `<div class="jr-sheet${sb ? '' : ' post'}"><div class="hd"><button class="back" data-act="back">‹</button><div style="flex:1;min-width:0"><p class="cap3">여행 · 사진 ${list.length}</p><b>${ov ? '✈ ' : ''}${esc(tripName(t))}</b></div><div class="sb-tg"><button class="${sb ? '' : 'on'}" data-tps="0">▦ 인스타</button><button class="${sb ? 'on' : ''}" data-tps="1">✎ 스크랩북</button></div><button class="chip" data-act="tpgo">여행 화면</button></div>
     <div class="jr-feed">${sb ? `<div class="tp-gal tpo-sb">${aps.length ? tripScrap(t, aps, avs) : '<div class="help">사진이 아직 없어요</div>'}</div>${socialHtml('t:' + t.id)}` : `<article class="jr-card">
       <div class="jr-body"><button class="jr-place" data-act="tpgo">${urls[0] ? `<span class="tile"><img src="${urls[0]}" alt=""></span>` : ''}<span><b>${ov ? '✈ ' : ''}${esc(tripName(t))}</b><small>${esc(['여행', [tripCity(t), ov ? ccKo(t.country) : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</small></span><i>›</i></button>
         ${bpHtml({ to: tripName(t), toCode: bpCode(tripCity(t) || tripName(t), t.country), toSub: [tripName(t), ov ? ccKo(t.country) : ''].filter(Boolean).join(' · '), date: r ? r[0].slice(2).replace(/-/g, '.') + (r[1] !== r[0] ? '~' + r[1].slice(5).replace('-', '.') : '') : String(t.year || ''), extraK: 'PHOTO', meal: list.length + '장', km: tripKm(t), memo: t.memo, who })}${socialHtml('t:' + t.id)}</div>
-      ${urls.length ? `<div class="jr-phs">${routeStrip(tripName(t), tripKm(t))}${urls.length > 1 ? '<button class="jr-nav pv" data-pn="-1" title="이전 사진">‹</button><button class="jr-nav nx" data-pn="1" title="다음 사진">›</button>' : ''}${urls.map((u, k) => `<button class="jr-ph${k === 0 ? ' on' : ''}" data-k="${k}"><img src="${u}" alt="" loading="lazy">${k === 0 ? `<img class="stamp" src="${asset('assets/mark-stamp-white.png')}" alt="">` : ''}${urls.length > 1 ? `<span class="n">${k + 1}/${urls.length}</span>` : ''}</button>`).join('')}</div>` : ''}</article>`}</div></div>`;
+      ${urls.length || tvids.length ? `<div class="jr-phs">${routeStrip(tripName(t), tripKm(t))}${urls.length + tvids.length > 1 ? '<button class="jr-nav pv" data-pn="-1" title="이전 사진">‹</button><button class="jr-nav nx" data-pn="1" title="다음 사진">›</button>' : ''}${urls.map((u, k) => `<button class="jr-ph${k === 0 ? ' on' : ''}" data-k="${k}"><img src="${u}" alt="" loading="lazy">${k === 0 ? `<img class="stamp" src="${asset('assets/mark-stamp-white.png')}" alt="">` : ''}${urls.length + tvids.length > 1 ? `<span class="n">${k + 1}/${urls.length + tvids.length}</span>` : ''}</button>`).join('')}${vidSlides(tvids, urls.length, urls.length + tvids.length)}</div>` : ''}</article>`}</div></div>`;
   page ? (box.innerHTML = html) : openSheet(html);
   const root = page ? box : $('#sheet-inner');
   root.onclick = e => { const b = e.target.closest('button'); if (!b || b.closest('.soc')) return;
@@ -3107,7 +3166,7 @@ function openTripPost(t, opts = {}) {   /* 11/08 여행 사진 — 기존 인스
     if (b.dataset.act === 'tpgo') { if (!page) closeSheet(); S.trip = t; S.tripDay = 0; return showView('trips'); }
     if (b.dataset.tps != null) { LS.set('tpPostSb', b.dataset.tps === '1'); return openTripPost(t, opts); }
     if (b.dataset.tplb != null) return openLightbox(aps.map(x => photoUrl(x.path)), +b.dataset.tplb, `${tripName(t)} ${t.year || ''}`, { raws: aps.map(x => x.path), dates: aps.map(x => x.date) });
-    if (b.dataset.pn) { const phs = [...b.parentElement.querySelectorAll('.jr-ph')], k = phs.findIndex(x => x.classList.contains('on')); phs[k]?.classList.remove('on'); phs[(k + +b.dataset.pn + phs.length) % phs.length].classList.add('on'); return; }
+    if (b.dataset.pn) { b.parentElement.querySelectorAll('video').forEach(x => x.pause()); const phs = [...b.parentElement.querySelectorAll('.jr-ph')], k = phs.findIndex(x => x.classList.contains('on')); phs[k]?.classList.remove('on'); phs[(k + +b.dataset.pn + phs.length) % phs.length].classList.add('on'); return; }
     if (b.dataset.k != null) return openLightbox(urls, +b.dataset.k, `${tripName(t)} ${t.year || ''}`, { raws: list.map(x => x.path), dates: list.map(x => x.date) }); };
 }
 
@@ -3248,10 +3307,11 @@ function openJournal(opts = {}) {
   if (opts.post) ents = ents.filter(e => (e.v.id || '') === opts.post);   // 앨범에서 고른 글 하나
   const album = !opts.placeId && !opts.post;                             // 기록 첫 화면 = 앨범(사진 격자)
   const nPh = ents.reduce((n, e) => n + visitPhotos(e.v).length, 0);
+  const nVd = ents.reduce((n, e) => n + (e.v.videos || []).length, 0);
   const title = opts.post && ents[0] ? ents[0].p.name : opts.placeId ? placeById(opts.placeId)?.name + ' 기록' : t ? `${tripName(t)} 여행기` : opts.food ? '우리 가족 맛집' : '우리 가족 기록';
   const dow = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? '' : ` (${DAYS[x.getDay()]})`; };
   let lastM = '';
-  const cards = ents.map((e, i) => { const { p, v } = e; const ph = visitPhotos(v); const m = (v.date || '').slice(0, 7);
+  const cards = ents.map((e, i) => { const { p, v } = e; const ph = visitPhotos(v), vids = v.videos || []; const m = (v.date || '').slice(0, 7);
     const head = m !== lastM ? `<h3 class="jr-month">${m ? `${m.slice(0, 4)}년 ${+m.slice(5, 7)}월` : '날짜 없음'}</h3>` : ''; lastM = m;
     return `${head}<article class="jr-card">
       <div class="jr-body"><button class="jr-place" data-go="${p.id}">${thumbHtml(p, 'tile')}<span><b>${esc(p.name)}</b><small>${esc([kindLabel(p), areaOf(p)].filter(Boolean).join(' · '))}</small></span><i>›</i></button>
@@ -3260,7 +3320,7 @@ function openJournal(opts = {}) {
         ${v.memo ? `<p class="jr-memo serif">“${esc(v.memo)}”</p>` : ''}`}
         ${v.story ? `<div class="jr-story">${storyHtml(v.story)}</div>` : ''}
         ${(v.menu || []).length ? `<p class="jr-menu">${v.menu.map(x => `<span>${esc(typeof x === 'string' ? x : x.name || '')}</span>`).join('')}</p>` : ''}
-        ${(v.who || []).length && !opts.post ? `<p class="jr-who">${v.who.map(n => `<span>${esc(n)}</span>`).join('')}</p>` : ''}${v.id ? socialHtml('v:' + v.id) : ''}</div>${ph.length ? `<div class="jr-phs">${opts.post ? routeStrip(p.name, bpKm(p.lat, p.lng)) : ''}${opts.post && ph.length > 1 ? '<button class="jr-nav pv" data-pn="-1" title="이전 사진">‹</button><button class="jr-nav nx" data-pn="1" title="다음 사진">›</button>' : ''}${ph.map((u, k) => `<button class="jr-ph${k === 0 ? ' on' : ''}" data-lb="${i}" data-k="${k}"><img src="${u}" alt="" loading="lazy">${k === 0 ? `<img class="stamp" src="${asset('assets/mark-stamp-white.png')}" alt="">` : ''}${ph.length > 1 ? `<span class="n">${k + 1}/${ph.length}</span>` : ''}</button>`).join('')}</div>` : ''}</article>`; }).join('');   // 어디·언제 먼저, 사진은 아래
+        ${(v.who || []).length && !opts.post ? `<p class="jr-who">${v.who.map(n => `<span>${esc(n)}</span>`).join('')}</p>` : ''}${v.id ? socialHtml('v:' + v.id) : ''}</div>${ph.length || vids.length ? `<div class="jr-phs">${opts.post ? routeStrip(p.name, bpKm(p.lat, p.lng)) : ''}${opts.post && ph.length + vids.length > 1 ? '<button class="jr-nav pv" data-pn="-1" title="이전 사진">‹</button><button class="jr-nav nx" data-pn="1" title="다음 사진">›</button>' : ''}${ph.map((u, k) => `<button class="jr-ph${k === 0 ? ' on' : ''}" data-lb="${i}" data-k="${k}"><img src="${u}" alt="" loading="lazy">${k === 0 ? `<img class="stamp" src="${asset('assets/mark-stamp-white.png')}" alt="">` : ''}${ph.length + vids.length > 1 ? `<span class="n">${k + 1}/${ph.length + vids.length}</span>` : ''}</button>`).join('')}${vidSlides(vids, ph.length, ph.length + vids.length)}</div>` : ''}</article>`; }).join('');   // 어디·언제 먼저, 사진은 아래
   const sb = !album && ents.length > 0 && !!(opts.sb ?? LS.get('jrSb', false)), pg = Math.max(0, Math.min(opts.pg || 0, ents.length - 1));   // 스크랩북 보기 (쪽 넘김)
   const SB_ROT = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -3.5, 2];
   const sbPage = (e, i) => { const { p, v } = e, ph = visitPhotos(v), n = ph.length;
@@ -3271,21 +3331,21 @@ function openJournal(opts = {}) {
       ${(v.menu || []).length || (v.who || []).length ? `<div class="sb-foot">${(v.menu || []).map(x => `<span class="sb-ticket">${esc(typeof x === 'string' ? x : x.name || '')}</span>`).join('')}${(v.who || []).map(nm => `<span class="sb-sticker hand">${esc(nm)}</span>`).join('')}</div>` : ''}
       <button class="sb-edit rw" data-edit="${i}">편집</button></article>`; };
   const sbHtml = sb ? `${sbPage(ents[pg], pg).replace('<article class="sb-page">', `<article class="sb-page${opts.turn ? ' turn-' + opts.turn : ''}">`)}${ents.length > 1 ? `<div class="sb-nav"><button data-sbpg="${pg - 1}" ${pg ? '' : 'disabled'}>‹ 이전 쪽</button><span class="num">${pg + 1} / ${ents.length}</span><button data-sbpg="${pg + 1}" ${pg < ents.length - 1 ? '' : 'disabled'}>다음 쪽 ›</button></div>` : ''}` : '';
-  const withPh = album ? ents.filter(e => visitPhotos(e.v).length) : [], noPh = album ? ents.filter(e => !visitPhotos(e.v).length) : [];
+  const hasMedia = e => visitPhotos(e.v).length || (e.v.videos || []).length, withPh = album ? ents.filter(hasMedia) : [], noPh = album ? ents.filter(e => !hasMedia(e)) : [];   /* 12/05 동영상만 있어도 앨범 칸 */
   const tpT = album && kind === 'all' && !food ? S.db.trips.filter(x => (x.photos || []).length && (!who || x.photos.some(y => (y.who || []).includes(who)))).map(x => ({ d: tripRange(x)?.[0] || String(x.year || ''), html: `<button class="jr-tile tt" data-tpost="${x.id}" style="background-image:url('${photoUrl(x.coverPhoto || x.photos[0].path)}')"><span class="ov"><b>${x.country && x.country !== 'KR' ? '✈ ' : ''}${esc(tripName(x))}</b><small>${esc((tripRange(x)?.[0] || String(x.year || '')).replace(/-/g, '.'))} · ${x.photos.length}장${socOf('t:' + x.id).filter(c => c.k === 'c').length ? ' · 💬' + socOf('t:' + x.id).filter(c => c.k === 'c').length : ''}</small></span><i>${x.photos.length > 1 ? '❐' : ''}</i></button>` })) : [];   /* 11/08 여행 사진도 앨범에 (누르면 인스타식 + 댓글) */
-  const tiles = [...withPh.map(e => { const ph = visitPhotos(e.v); return { d: e.v.date || '', html: `<button class="jr-tile" data-post="${esc(e.v.id || '')}" style="background-image:url('${ph[0]}')"><span class="ov"><b>${esc(e.p.name)}</b><small>${esc((e.v.date || '').replace(/-/g, '.'))} · ${ph.length}장</small></span>${ph.length > 1 ? '<i>❐</i>' : ''}</button>` }; }), ...tpT].sort((a, b) => b.d.localeCompare(a.d));
+  const tiles = [...withPh.map(e => { const ph = visitPhotos(e.v), nv = (e.v.videos || []).length, bg = ph[0] || photoUrl(e.v.videos[0].poster); return { d: e.v.date || '', html: `<button class="jr-tile" data-post="${esc(e.v.id || '')}" style="background-image:url('${bg}')"><span class="ov"><b>${esc(e.p.name)}</b><small>${esc((e.v.date || '').replace(/-/g, '.'))}${ph.length ? ` · ${ph.length}장` : ''}${nv ? ` · 🎬${nv}` : ''}</small></span>${nv ? '<i>▶</i>' : ph.length > 1 ? '<i>❐</i>' : ''}</button>` }; }), ...tpT].sort((a, b) => b.d.localeCompare(a.d));
   const grid = tiles.length ? `<div class="jr-grid">${tiles.map(x => x.html).join('')}</div>` : '';
   const noPhHtml = noPh.length ? `<h3 class="jr-month">사진 없는 기록 <small>${noPh.length}</small></h3><div class="jr-nolog">${noPh.map(e => `<div class="row-nl">${thumbHtml(e.p, 'tile')}<button class="jr-place" data-post="${esc(e.v.id || '')}"><span><b>${esc(e.p.name)}</b><small>${esc([(e.v.date || '').replace(/-/g, '.'), e.v.memo ? '“' + e.v.memo + '”' : ''].filter(Boolean).join(' · '))}</small></span></button></div>`).join('')}</div>` : '';
   const chip = (k, label, on) => `<button class="chip${on ? ' on' : ''}" ${k}>${label}</button>`;
   const noLog = opts.placeId || t || who ? [] : S.db.places.filter(p => (p.visits || 0) > 0 && !(p.visitLog || []).length && (food ? p.type === 'restaurant' : p.type !== 'restaurant') && (kind === 'all' || p.type === kind)).sort((a, b) => (b.visits || 0) - (a.visits || 0));   // 다녀왔지만 아직 글·사진 없는 곳
   const noLogHtml = noLog.length ? `<h3 class="jr-month">다녀온 곳 · 아직 기록 없음 <small>${noLog.length}</small></h3><div class="jr-nolog">${noLog.map(p => `<div class="row-nl">${thumbHtml(p, 'tile')}<button class="jr-place" data-go="${p.id}"><span><b>${esc(p.name)}</b><small>${esc([kindLabel(p), areaOf(p), `방문 ${p.visits}회`].join(' · '))}</small></span></button><button class="chip rw" data-addlog="${p.id}">+ 기록</button></div>`).join('')}</div>` : '';
   const box = opts.page ? $(food ? '#food' : '#journal') : null, VJ = food ? '#view-food' : '#view-journal';
-  (opts.page ? (h => { box.innerHTML = h; }) : openSheet)(`<div class="jr-sheet${opts.post ? ' post' : ''}"><div class="hd">${opts.page && !opts.post ? '' : '<button class="back" data-act="back">‹</button>'}<div style="flex:1;min-width:0"><p class="cap3">방문 ${ents.length} · 사진 ${nPh}</p><b>${esc(title)}</b></div>${album && opts.page && !food ? jrTabs('album') : ''}${album ? '' : `<div class="sb-tg"><button class="${sb ? '' : 'on'}" data-sbset="0">▦ 인스타</button><button class="${sb ? 'on' : ''}" data-sbset="1">✎ 스크랩북</button></div>`}${t || opts.placeId ? '' : `<button class="chip" data-act="share">공유</button>`}${!album && ents.length ? `<button class="chip" data-act="storykit" title="클로드에 붙일 여행기 재료 복사">✎ 여행기 글 만들기</button>` : ''}</div>
+  (opts.page ? (h => { box.innerHTML = h; }) : openSheet)(`<div class="jr-sheet${opts.post ? ' post' : ''}"><div class="hd">${opts.page && !opts.post ? '' : '<button class="back" data-act="back">‹</button>'}<div style="flex:1;min-width:0"><p class="cap3">방문 ${ents.length} · 사진 ${nPh}${nVd ? ` · 영상 ${nVd}` : ''}</p><b>${esc(title)}</b></div>${album && opts.page && !food ? jrTabs('album') : ''}${album ? '' : `<div class="sb-tg"><button class="${sb ? '' : 'on'}" data-sbset="0">▦ 인스타</button><button class="${sb ? 'on' : ''}" data-sbset="1">✎ 스크랩북</button></div>`}${t || opts.placeId ? '' : `<button class="chip" data-act="share">공유</button>`}${!album && ents.length ? `<button class="chip" data-act="storykit" title="클로드에 붙일 여행기 재료 복사">✎ 여행기 글 만들기</button>` : ''}</div>
     ${opts.placeId || opts.post ? '' : `<div class="jr-chips">${food ? '' : `${chip('data-kind="all"', '전체', kind === 'all')}${chip('data-kind="spot"', '휴양지', kind === 'spot')}${chip('data-kind="mine"', '우리 장소', kind === 'mine')}<span class="sep"></span>`}${familyNames().map(n => chip(`data-who="${esc(n)}"`, esc(n), who === n)).join('')}</div>`}
     <div class="jr-feed">${album && opts.page && !food ? '<section class="tm-card" id="tm-card"><div class="help">여행 지도 불러오는 중…</div></section>' : ''}${album ? grid + noPhHtml : sb ? sbHtml : cards}${album ? noLogHtml : ''}${(album ? grid || noPhHtml : cards) || noLogHtml ? '' : `<div class="empty11"><img src="${asset('assets/mark-stamp.png')}" alt=""><b>아직 기록이 없어요</b><p class="cap">장소 상세 › 「다녀왔어요 · 기록 남기기」로 사진과 한줄평을 남기면 여기에 쌓입니다</p></div>`}</div></div>`);
   if (album && opts.page && !food) drawTravelCard();
   (box || $('#sheet-inner')).onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.pn) { const phs = [...b.parentElement.querySelectorAll('.jr-ph')], k = phs.findIndex(x => x.classList.contains('on')); phs[k]?.classList.remove('on'); phs[(k + +b.dataset.pn + phs.length) % phs.length].classList.add('on'); return; }   // PC 글 상세 사진 넘김
+    if (b.dataset.pn) { b.parentElement.querySelectorAll('video').forEach(x => x.pause()); const phs = [...b.parentElement.querySelectorAll('.jr-ph')], k = phs.findIndex(x => x.classList.contains('on')); phs[k]?.classList.remove('on'); phs[(k + +b.dataset.pn + phs.length) % phs.length].classList.add('on'); return; }   // PC 글 상세 사진 넘김
     if (b.dataset.jtab) return openJournal({ page: opts.page, growth: b.dataset.jtab === 'growth', games: b.dataset.jtab === 'game', gwho: S.gwho || '' });
     if (b.dataset.sbset != null) { const on = b.dataset.sbset === '1'; LS.set('jrSb', on); return openJournal({ ...opts, sb: on, pg: 0 }); }
     if (b.dataset.sbpg != null) { openJournal({ ...opts, sb: true, pg: +b.dataset.sbpg, turn: +b.dataset.sbpg > pg ? 'n' : 'p' }); (opts.page ? $(VJ) : $('#sheet-inner'))?.scrollTo?.(0, 0); return; }
@@ -4677,7 +4737,7 @@ async function checkNewVersion() {                                 // 11/07 새 
 }
 (async function main() {
   checkNewVersion(); applyTheme(); posWatch();   /* 11/07 사진 보이는 위치 */ initMap(); bindOnce(); initBackNav(); bindTripDrop(); fxObserve(); setTimeout(() => loadGeo(), 1500);   /* 나라 목록·국가 판별용 경계 미리 받기 */ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyTheme(); S.homeStale = true; });
-  window.JJ = { S, renderTrips, openPlanner, jjLeg, jjStops, jjChar, LS, openJjPicker, openVisitForm, placeById, openPosEditor, openTripEdit, openGrowthFilter, growthEnts, growthEntsAll, isBiz, openTripForm, openGrowth, openHowto, openGrowthPicker, growthPlay, growthShort, viaParse, tripRoute, enName, growthPickYear, openVisitGrowth, travelStats, tripWho, arcColorOf, tripTitle, regionLabel, openLivedForm, tieVisitTrip, draftStory, josa, openVisitForm, openDetail, openPlaceForm, openTripEdit, tripName, tripAuto, get map() { return map; } };   // 콘솔 디버그용
+  window.JJ = { S, renderTrips, openPlanner, jjLeg, jjStops, jjChar, LS, openJjPicker, openVisitForm, placeById, openPosEditor, openTripEdit, openGrowthFilter, growthEnts, growthEntsAll, isBiz, openTripForm, openGrowth, openHowto, openGrowthPicker, growthPlay, growthShort, viaParse, tripRoute, enName, growthPickYear, openVisitGrowth, travelStats, tripWho, arcColorOf, tripTitle, regionLabel, openLivedForm, tieVisitTrip, draftStory, josa, openVisitForm, openDetail, openPlaceForm, openTripEdit, tripName, tripAuto, openJournal, shrinkVideo, get map() { return map; } };   // 콘솔 디버그용
   await load();
   boot(false);
 })();

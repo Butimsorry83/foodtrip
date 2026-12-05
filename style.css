@@ -1561,3 +1561,21 @@ body.tm-full-on { overflow: hidden; }
 .gm-pinbar .btn-pri { flex: 0 0 auto; width: auto; padding-left: 22px; padding-right: 22px; } .gm-pinbar .cap3 { min-width: 0; font-size: calc(13px * var(--fz, 1)); }
 /* 11/27 여행 만들기: 식사는 번호 대신 🍴 (휴양지만 ①②) */
 .pl-row .num.rk.ml { font-size: 13px; line-height: 1; opacity: .9; }
+/* 12/05 동영상 — 기록 편집 칸 + 글 보기 재생 */
+.vvids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vvid { aspect-ratio: 1; border-radius: var(--r-md); background: #000; position: relative; overflow: hidden; }
+.vvid img { width: 100%; height: 100%; object-fit: cover; opacity: .9; display: block; }
+.vvid .pl { position: absolute; inset: 0; margin: auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; font-size: 14px; }
+.vvid .d { position: absolute; left: 6px; bottom: 6px; font-size: calc(11px * var(--fz, 1)); color: #fff; background: rgba(0,0,0,.5); padding: 2px 6px; border-radius: 6px; }
+.vvid .x { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; border: 0; font-size: 12px; display: grid; place-items: center; padding: 0; }
+.vvadd { aspect-ratio: 1; border-radius: var(--r-md); border: 1.5px dashed var(--line-strong); background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-2); font-size: calc(12px * var(--fz, 1)); cursor: pointer; }
+.vvadd b { font-size: 20px; font-weight: 400; }
+.vvtrim { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: var(--bg-subtle); border-radius: var(--r-md); padding: 10px; }
+.vvtrim video { width: 100%; max-height: 260px; background: #000; border-radius: 8px; }
+.vvt-r { display: flex; flex-direction: column; gap: 8px; } .vvt-r label { display: flex; flex-direction: column; gap: 6px; } .vvt-r input[type=range] { width: 100%; accent-color: var(--primary); }
+.vvt-b { display: flex; gap: 8px; } .vvt-b .btn-line { flex: 0 0 auto; padding: 0 16px; } .vvt-b .btn-pri { flex: 1; }
+.vvbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .vvbar i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .3s; }
+.jr-vid { cursor: default; background: #000; }
+.jr-vid video { display: block; width: 100%; max-height: 80vh; background: #000; }
+.jr-sheet.post .jr-vid video { height: 100%; max-height: none; object-fit: contain; }
+.jr-vid .vtag { position: absolute; left: 10px; top: 46px; font-size: calc(11px * var(--fz, 1)); font-weight: 700; color: #fff; background: rgba(0,0,0,.5); padding: 3px 8px; border-radius: 999px; pointer-events: none; }
