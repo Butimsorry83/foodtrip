@@ -235,8 +235,11 @@ async function shrinkVideo(file, start = 0, len = VID_MAX, onProg) {
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const stopped = new Promise(r => { rec.onstop = r; });
     rec.start(1000); await v.play();
-    await new Promise(done => { const tick = () => { g.drawImage(v, 0, 0, W, H); onProg?.(Math.min(len, v.currentTime - start), end - start);
-      if (v.ended || v.currentTime >= end) return done(); (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)); }; tick(); });
+    await new Promise(done => { let fin = false; const finish = () => { if (fin) return; fin = true; clearInterval(iv); clearTimeout(to); onProg?.(end - start, end - start); done(); };   /* 12/09 영상 끝에선 다음 화면 신호가 안 와서 멈추던 문제 → 끝남·시간·타이머 3중 확인 */
+      const tick = () => { if (fin) return; g.drawImage(v, 0, 0, W, H); onProg?.(Math.min(len, v.currentTime - start), end - start);
+        if (v.ended || v.currentTime >= end - .05) return finish(); (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)); };
+      const iv = setInterval(() => { if (v.ended || v.paused || v.currentTime >= end - .05) finish(); else g.drawImage(v, 0, 0, W, H); }, 250);
+      const to = setTimeout(finish, (end - start) * 1000 + 10000); v.addEventListener('ended', finish, { once: true }); tick(); });
     v.pause(); rec.stop(); await stopped; stream.getTracks().forEach(t => t.stop()); try { ac?.close(); } catch {}
     const type = (rec.mimeType || mime || 'video/webm').split(';')[0], blob = new Blob(chunks, { type });
     return { blob, ext: /mp4/.test(type) ? 'mp4' : 'webm', poster, dur: Math.round(end - start), w: W, h: H };
@@ -865,18 +868,23 @@ function openVisitForm(p, edit, back) {                          // 시안 07: �
   const drawStars = () => { $$('#vstars [data-r]').forEach(x => { const n = +x.dataset.r; x.classList.toggle('on', n <= st.rating); x.classList.toggle('half', n - .5 === st.rating); }); $('#vval').textContent = st.rating ? (st.rating % 1 ? st.rating.toFixed(1) : st.rating + '.0') : '—'; };
   const drawVids = () => { $('#vvids').innerHTML = st.videos.map((x, i) => `<div class="vvid"><img src="${x.posterB64 ? 'data:image/jpeg;base64,' + x.posterB64 : photoUrl(x.poster)}" alt=""><span class="pl">▶</span><span class="d num">0:${String(x.dur || 0).padStart(2, '0')}</span><button type="button" class="x" data-vrm="${i}" title="빼기">✕</button></div>`).join('') + `<button type="button" class="vvadd" data-act="addvid"><b>＋</b><span>동영상 추가</span></button>`; };
   drawVids();
+  let vvPending = null;   /* 12/09 영상 고르고 「넣기」 안 누른 채 저장하면 영상이 빠지던 문제 → 저장할 때 자동으로 줄여서 같이 올림 */
   $('#vvfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let m; try { m = await vidMeta(f); } catch (er) { return toast(er.message); }
     const long = m.dur > VID_MAX + .5, box = $('#vvtrim');
-    box.innerHTML = `<div class="vvtrim"><video src="${m.url}" playsinline muted controls preload="metadata"></video><div class="vvt-r">${long ? `<label class="cap">${VID_MAX}초 고르기 · 시작 <b class="num" id="vvst">0:00</b><input type="range" id="vvs" min="0" max="${Math.floor(m.dur - VID_MAX)}" step="1" value="0"></label>` : `<p class="cap">${Math.round(m.dur)}초 · 그대로 줄여서 넣어요</p>`}
+    box.innerHTML = `<div class="vvtrim"><video src="${m.url}" playsinline muted controls preload="metadata"></video><div class="vvt-r">${long ? `<label class="cap">${VID_MAX}초 고르기 · 시작 <b class="num" id="vvst">0:00</b><input type="range" id="vvs" min="0" max="${Math.floor(m.dur - VID_MAX)}" step="1" value="0"></label>` : `<p class="cap">${Math.round(m.dur)}초 · 줄이는 중이에요 (화면을 켜 두세요)</p>`}
       <div class="vvt-b"><button type="button" class="btn-line" data-act="vvcancel">취소</button><button type="button" class="btn-pri" data-act="vvgo">${long ? `이 ${VID_MAX}초 넣기` : '넣기'}</button></div><div class="vvbar"><i></i></div></div></div>`;
-    const vv = box.querySelector('video'), sl = $('#vvs'); if (sl) sl.oninput = () => { const t = +sl.value; $('#vvst').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; vv.currentTime = t; };
-    box.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation();
-      if (b.dataset.act === 'vvcancel') { box.innerHTML = ''; URL.revokeObjectURL(m.url); return; }
-      if (b.dataset.act === 'vvgo') { b.disabled = true; vv.pause(); const bar = box.querySelector('.vvbar i'); b.textContent = '줄이는 중…';
-        try { const r = await shrinkVideo(f, sl ? +sl.value : 0, VID_MAX, (t, n) => { bar.style.width = Math.round(t / n * 100) + '%'; b.textContent = `줄이는 중 ${Math.round(t)}/${Math.round(n)}초`; });
-          if (r.blob.size > 40e6) throw new Error('줄여도 너무 커요 (40MB 초과) · 더 짧게 골라 주세요');
-          st.videos.push({ blob: r.blob, ext: r.ext, posterB64: r.poster, dur: r.dur, w: r.w, h: r.h }); S.sheetDirty = true; box.innerHTML = ''; URL.revokeObjectURL(m.url); drawVids(); toast(`🎬 ${r.dur}초 · ${(r.blob.size / 1e6).toFixed(1)}MB 준비 완료`, 3000); }
-        catch (er) { b.disabled = false; b.textContent = '다시 넣기'; toast(er.message || '영상을 줄이지 못했어요', 3500); } } }; };
+    const vv = box.querySelector('video'), sl = $('#vvs'), go = box.querySelector('[data-act=vvgo]'); if (sl) sl.oninput = () => { const t = +sl.value; $('#vvst').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; vv.currentTime = t; };
+    let job = null;
+    const run = () => job ||= (async () => { go.disabled = true; vv.pause(); const bar = box.querySelector('.vvbar i'); go.textContent = '줄이는 중…';
+      try { const r = await shrinkVideo(f, sl ? +sl.value : 0, VID_MAX, (t, n) => { bar.style.width = Math.round(t / n * 100) + '%'; go.textContent = `줄이는 중 ${Math.round(t)}/${Math.round(n)}초`; });
+        if (r.blob.size > 40e6) throw new Error('줄여도 너무 커요 (40MB 초과) · 더 짧게 골라 주세요');
+        st.videos.push({ blob: r.blob, ext: r.ext, posterB64: r.poster, dur: r.dur, w: r.w, h: r.h }); S.sheetDirty = true; box.innerHTML = ''; URL.revokeObjectURL(m.url); vvPending = null; drawVids(); toast(`🎬 ${r.dur}초 · ${(r.blob.size / 1e6).toFixed(1)}MB 준비 완료`, 3000); return true; }
+      catch (er) { job = null; go.disabled = false; go.textContent = '다시 넣기'; toast(er.message || '영상을 줄이지 못했어요', 3500); return false; } })();
+    vvPending = run; S.sheetDirty = true;
+    box.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation();
+      if (b.dataset.act === 'vvcancel') { if (job) return; box.innerHTML = ''; URL.revokeObjectURL(m.url); vvPending = null; return; }
+      if (b.dataset.act === 'vvgo') run(); };
+    if (!long) run(); };   // 30초 이하는 고르자마자 바로 줄이기
   drawPhotos(); drawMenu(); if (st.rating) drawStars();
   $('#vdate').onchange = e => { $('#vdate-txt').textContent = dateTxt(e.target.value || today()).slice(-3); };   // 요일 표시
   $('#vdate').addEventListener('pointerup', e => { if (e.pointerType === 'touch') { try { e.target.showPicker(); } catch {} } });   /* PC는 kbDates가 글자 칸으로 */   /* 11/06 폰: 칸 어디를 눌러도 달력 · PC: 숫자 키보드로 입력(달력 아이콘은 그대로) */
@@ -901,6 +909,7 @@ function openVisitForm(p, edit, back) {                          // 시안 07: �
     if (b.dataset.rmmenu != null) { st.menu.splice(+b.dataset.rmmenu, 1); drawMenu(); return; }
     if (b.dataset.act === 'save') {
       $$('[data-act=save]').forEach(x => { x.disabled = true; }); $('.vf-foot .btn-pri').textContent = '저장 중…';
+      if (vvPending) { $('.vf-foot .btn-pri').textContent = '동영상 줄이는 중…'; $('#vvtrim')?.scrollIntoView({ block: 'center' }); if (!(await vvPending())) { $$('[data-act=save]').forEach(x => { x.disabled = false; }); $('.vf-foot .btn-pri').textContent = edit ? '수정 저장' : '기록 저장하고 스탬프 찍기'; return; } }   /* 12/09 */
       const entry = { date: $('#vdate').value || today(), dateEnd: ($('#vend').value && $('#vend').value > ($('#vdate').value || today())) ? $('#vend').value : null, meal: $('#vmeal').value, rating: st.rating || null, memo: $('#vmemo').value.trim() || null, story: $('#vstory').value.trim() || null, who: [...st.who], menu: st.menu.slice(), photo: null, photos: [] };
       const fresh = st.photos.filter(ph => !ph.path);                // 새 사진은 한꺼번에 (커밋 1번)
       const up = await uploadPhotos(fresh.map(ph => ({ b64: ph.b64, url: ph.url, date: entry.date })), p.id, { onStep: (i, n) => { if (n > 1) $('.vf-foot .btn-pri').textContent = `사진 올리는 중 ${i}/${n}`; } });
