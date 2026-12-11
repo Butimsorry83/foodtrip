@@ -89,7 +89,7 @@ view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,3,20000);
 const ctl=new THREE.OrbitControls(cam,renderer.domElement);
-window.DBG={cam,ctl,get D(){return D},hAt:(x,y)=>hAt(x,y)};
+window.DBG={cam,ctl,get NFX(){return NIGHTFX},get D(){return D},hAt:(x,y)=>hAt(x,y)};
 ctl.enableDamping=true;ctl.maxPolarAngle=1.45;ctl.minDistance=25;ctl.maxDistance=5200;ctl.screenSpacePanning=false;ctl.panSpeed=1.3;
 ctl.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};ctl.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
 try{ctl.listenToKeyEvents&&ctl.listenToKeyEvents(window)}catch(e){}
@@ -233,7 +233,7 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`});
 }
-function build(){NIGHTM.length=0;
+function build(){NIGHTM.length=0;NIGHTFX.length=0;
   if(world){scene.remove(world);world.traverse(o=>{o.geometry&&o.geometry.dispose()})}
   world=new THREE.Group();scene.add(world);anims=[];hoverables=[];setupTerrain();
   const WARM=['남해','제주도','부산','송도해수욕장'].includes(D.region)||D.warm;const P=mode==='b'?Object.assign({},PAL.b,SEA[season],season==='winter'&&WARM?{ground:0xb8c58c,res:0xe8e4d8,park:0xa9bd7c,garden:0xadc080,grass:0xb3c486,wood:0x6f8f52,golf:0xa8c07a,pitch:0xa2b874,farm:0xc9c08a,river:0x4fa3c8,crown:[0x5f8a4a,0x8a7a55,0x4f7a40],cherry:[0x8a7060],shrub:[0x5f8a4a],roof:[0xd4573f,0x3f7fcf,0x47a36b],snow:0,part:null,mats:1,boats:1,sky:['#b8d8ee','#f2f8fc']}:{}):PAL[mode],[X0,X1,Y0,Y1]=D.box,W=X1-X0,H=Y1-Y0,cx=(X0+X1)/2,cy=(Y0+Y1)/2;
@@ -309,6 +309,10 @@ function roadsReal(P){
   const lp=new THREE.CylinderGeometry(.18,.25,8,5);lp.translate(0,4,0);const lh=new THREE.BoxGeometry(2.2,.4,.6);lh.translate(1,8,0);
   const lg=merge([lp,lh]),li=new THREE.InstancedMesh(lg,mat(0x5a6470),lamps.length);
   lamps.forEach(([x,z,a],i)=>{m4.makeRotationY(a+Math.PI/2);m4.setPosition(x,0,z);li.setMatrixAt(i,m4)});li.castShadow=true;world.add(li);
+  if(lamps.length){const bulb=new THREE.InstancedMesh(new THREE.SphereGeometry(.9,8,6).translate(1.9,7.6,0),new THREE.MeshBasicMaterial({color:0xffe2a0}),lamps.length);
+    const pool=new THREE.InstancedMesh(new THREE.CircleGeometry(8,20).rotateX(-Math.PI/2).translate(1.9,.35,0),new THREE.MeshBasicMaterial({color:0xffc870,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}),lamps.length);
+    const cone=new THREE.InstancedMesh(new THREE.ConeGeometry(5.5,7.4,16,1,true).translate(1.9,3.9,0),new THREE.MeshBasicMaterial({color:0xffd890,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),lamps.length);
+    lamps.forEach(([x,z,a],i)=>{m4.makeRotationY(a+Math.PI/2);m4.setPosition(x,0,z);bulb.setMatrixAt(i,m4);pool.setMatrixAt(i,m4);cone.setMatrixAt(i,m4)});for(const o of[bulb,pool,cone]){o.visible=false;NIGHTFX.push(o);world.add(o)}}
   // traffic signals
   const sp=new THREE.CylinderGeometry(.22,.28,6,6);sp.translate(0,3,0);const sh=new THREE.BoxGeometry(.8,.8,3);sh.translate(0,6.2,-1.5);
   const sg=new THREE.InstancedMesh(merge([sp,sh]),mat(0x3a3f45),D.sg.length);
@@ -330,7 +334,9 @@ function carFleet(list,isDyn){// list: [{type,color}] -> {set(i,m4), done()}
   const by={};list.forEach((c,i)=>{(by[c.type]=by[c.type]||[]).push(i)});const idx=new Map(),meshes=[];
   for(const t in by){const n=by[t].length,G=CARS[t],col=new THREE.Color();
     const mb=new THREE.InstancedMesh(G.body,mat(0xffffff),n),md=new THREE.InstancedMesh(G.dark,mat(0x26303a),n),ml=new THREE.InstancedMesh(G.lite,new THREE.MeshBasicMaterial({color:0xfff6d8}),n),mt=new THREE.InstancedMesh(G.tail,t==='truck'?mat(0xf2f2f2):new THREE.MeshBasicMaterial({color:0xd8302a}),n);if(isDyn)for(const x of[mb,md,ml,mt])x.userData.dyn=1;
-    by[t].forEach((gi,k)=>{idx.set(gi,[t,k]);mb.setColorAt(k,col.setHex(list[gi].color))});mb.castShadow=true;md.castShadow=true;meshes.push(mb,md,ml,mt);world.add(mb,md,ml,mt);by[t]=[mb,md,ml,mt]}
+    const fx=t==='bus'?5.6:t==='truck'?4.4:2.3,bg=new THREE.ConeGeometry(2.4,10,12,1,true).rotateZ(Math.PI/2).translate(fx+5,.75,0),mbm=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),n);
+    const mg=new THREE.InstancedMesh(new THREE.SphereGeometry(.5,6,5).translate(fx,.85,.6).toNonIndexed(),new THREE.MeshBasicMaterial({color:0xffffff}),n);if(isDyn){mbm.userData.dyn=1;mg.userData.dyn=1}mbm.visible=mg.visible=false;if(isDyn)NIGHTFX.push(mbm,mg);
+    by[t].forEach((gi,k)=>{idx.set(gi,[t,k]);mb.setColorAt(k,col.setHex(list[gi].color))});mb.castShadow=true;md.castShadow=true;meshes.push(mb,md,ml,mt,mbm,mg);world.add(mb,md,ml,mt,mbm,mg);by[t]=[mb,md,ml,mt,mbm,mg]}
   return{set(i,m){const[t,k]=idx.get(i);for(const x of by[t])x.setMatrixAt(k,m)},done(){for(const x of meshes)x.instanceMatrix.needsUpdate=true}}
 }
 const pickCar=r=>r<.62?'sedan':r<.86?'suv':r<.94?'bus':'truck';
@@ -747,12 +753,12 @@ function pins(){const SC=D.scale||1;for(const p of D.places){const m=new THREE.M
 
 // ===== 준준 가족 미니어처 (앱 meta.family.names 기준) =====
 const FAMILY=[['아빠','m',1.76,0x2f5fa8,0x1f2a38,0x2a2018],['엄마','f',1.63,0xe07a9a,0x3a3f55,0x3a2418],['하준','b',1.52,0x2e9c5a,0x2a3a5a,0x2a2018],['이준','b',1.40,0xf2a93b,0x2a3a5a,0x2a2018],
- ['이모','f',1.62,0x9b5de5,0x2f2f3a,0x4a2c1a],['고모','f',1.60,0xd94f3d,0x2f2f3a,0x2a2018],['고모부','m',1.74,0x6b7a8a,0x2a2f38,0x2a2018],['사촌','g',1.25,0xffd166,0x5a7fc0,0x2a2018],['사촌2','b',1.05,0x48cae4,0x3a4a6a,0x2a2018],
+ ['이모','f',1.62,0x9b5de5,0x2f2f3a,0x4a2c1a],['고모','f',1.60,0xd94f3d,0x2f2f3a,0x2a2018],['고모부','m',1.74,0x6b7a8a,0x2a2f38,0x2a2018],['민하','g',1.30,0xffd166,0x5a7fc0,0x2a2018],['다연','g',1.15,0xff8fab,0x3a4a6a,0x3a2418],
  ['외할머니','f',1.55,0x8a6a9a,0x4a4038,0xd8d8d8],['외할아버지','m',1.66,0x7a8a6a,0x3a3a3a,0xcfcfcf],['친할머니','f',1.54,0xc97b4a,0x4a4038,0xdedede],['친할아버지','m',1.68,0x5a6a7a,0x2f3438,0xd0d0d0]];
 function nameSprite(t){const c=cv(256,64,g=>{g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.roundRect?g.roundRect(4,8,248,48,22):g.rect(4,8,248,48);g.fill();g.fillStyle='#1d3557';g.font='700 32px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,33)});const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(1.6,.4,1);sp.renderOrder=9;return sp}
 
 // ===== 시간대(낮·밤) =====
-let NIGHTM=[],TODSEL='auto',STARS=null;
+let NIGHTM=[],NIGHTFX=[],TODSEL='auto',STARS=null;
 function nightWinTex(){if(TX.nw)return TX.nw;let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const t=new THREE.CanvasTexture(cv(256,256,g=>{g.fillStyle='#000';g.fillRect(0,0,256,256);for(let j=0;j<4;j++)for(let i=0;i<4;i++){if(r()<.62){g.fillStyle=r()<.7?'#ffcf73':'#ffe9b8';g.fillRect(i*64+12,j*64+16,40,32)}}}));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/20,1/6.4);return TX.nw=t}
 function todHour(){if(TODSEL!=='auto')return +TODSEL;const d=new Date();return d.getHours()+d.getMinutes()/60}
 function applyTOD(){const h=todHour(),a=(h-6)/12*Math.PI,f=Math.max(0,Math.sin(a)),dusk=Math.max(0,1-Math.abs(h-18.4)/1.4,1-Math.abs(h-6.3)/1.2),night=f<.08&&!(dusk>.2);
@@ -762,7 +768,7 @@ function applyTOD(){const h=todHour(),a=(h-6)/12*Math.PI,f=Math.max(0,Math.sin(a
   if(night&&!scene.background.isTexture)scene.background=skyTex('#081028','#24345e');
   const nw=nightWinTex();for(const m of NIGHTM){if(night){m.emissive.set(0xffffff);m.emissiveMap=nw;m.emissiveIntensity=1.5}else{m.emissive.set(0x000000);m.emissiveMap=null}m.needsUpdate=true}
   if(night&&!STARS){const n=900,p=new Float32Array(n*3);for(let i=0;i<n;i++){const u=Math.random()*6.283,v=Math.random()*.45+.05,R=15000;p[3*i]=Math.cos(u)*Math.cos(v)*R;p[3*i+1]=Math.sin(v)*R;p[3*i+2]=Math.sin(u)*Math.cos(v)*R}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));STARS=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false}));scene.add(STARS)}
-  if(STARS)STARS.visible=night;if(scene.fog)scene.fog.color.set(night?0x101830:dusk>.25?0xffc9a0:scene.fog.color.getHex())}
+  if(STARS)STARS.visible=night;for(const o of NIGHTFX)o.visible=night||dusk>.45;if(scene.fog)scene.fog.color.set(night?0x101830:dusk>.25?0xffc9a0:scene.fog.color.getHex())}
 setInterval(()=>{if(TODSEL==='auto')applyTOD()},60000);
 function familyMini(){if(mode!=='b')return;const S=1.3*(D.scale>3?D.scale/3:1),skin=0xf1c9a5;let cx=0,cy=0;if(D.famAt){[cx,cy]=D.famAt}else if(D.home&&(D.home[0]||D.home[1])){[cx,cy]=D.home}
   const R=Math.max(10,(D.famR||16))*S,grp=[];{const bbs=D.b.map(b=>{const c=b[3];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<c.length;i+=2){x0=Math.min(x0,c[i]);x1=Math.max(x1,c[i]);y0=Math.min(y0,c[i+1]);y1=Math.max(y1,c[i+1])}return[x0,x1,y0,y1]});const W=WPOLY();
@@ -773,7 +779,7 @@ function familyMini(){if(mode!=='b')return;const S=1.3*(D.scale>3?D.scale/3:1),s
     const head=new THREE.Mesh(new THREE.SphereGeometry(h*.085,10,8),mat(skin));head.position.y=lg+h*.36+h*.09;
     const hr=new THREE.Mesh(new THREE.SphereGeometry(h*.092,10,8,0,6.3,0,k==='f'||k==='g'?2.1:1.4),mat(hair));hr.position.copy(head.position);hr.position.y+=h*.01;
     g.add(...legs,body,...arms,head,hr);if(k==='f'||k==='g'){const tail=new THREE.Mesh(bx(.06,h*.14,.16,-.1,0,0),mat(hair));tail.position.set(-h*.06,head.position.y-h*.08,0);g.add(tail)}
-    if(old){g.rotation.z=.06}const tag=nameSprite(nm==='사촌2'?'사촌':nm);tag.position.y=h+.45;g.add(tag);g.scale.setScalar(S);g.traverse(q=>{if(q.isMesh)q.castShadow=true});dyn(g);world.add(g);grp.push({g,legs,arms,ph:i*.7,old})});
+    if(old){g.rotation.z=.06}const tag=nameSprite(nm);tag.position.y=h+.45;g.add(tag);g.scale.setScalar(S);g.traverse(q=>{if(q.isMesh)q.castShadow=true});dyn(g);world.add(g);grp.push({g,legs,arms,ph:i*.7,old})});
   anims.push(t=>{grp.forEach((p,i)=>{const sp=p.old?.055:.07,a=t*sp-i*.09,rr=R+(i%3-1)*1.1*S;const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.75;p.g.position.set(x,0,-y);p.g.rotation.y=-a-Math.PI/2+Math.PI/2*0;
     const dx=-Math.sin(a),dy=Math.cos(a)*.75;p.g.rotation.y=Math.atan2(-dy,dx)*-1;const sw=Math.sin(t*(p.old?5:7)+p.ph)*.55;p.legs[0].rotation.z=sw;p.legs[1].rotation.z=-sw;p.arms[0].rotation.z=-sw*.7;p.arms[1].rotation.z=sw*.7})})}
 function decorB(P){
