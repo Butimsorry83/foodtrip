@@ -66,7 +66,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",sy
     <button id="m-b" data-m="b" aria-pressed="false">B 미니어처</button>
     <button id="m-c" data-m="c" aria-pressed="false">C 준준 TRIP</button>
   </div>
-  <button class="tool" id="reset" type="button">시점 초기화</button>
+  <select class="tool" id="tod" aria-label="시간대"><option value="auto">시간: 지금</option><option value="7">아침</option><option value="13">낮</option><option value="18.3">노을</option><option value="22">밤</option></select><button class="tool" id="reset" type="button">시점 초기화</button>
 </div>
 <div id="view"></div>
 <div id="labels"></div>
@@ -80,7 +80,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",sy
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let D=null,mode='a',world=null,labels=[],routeCurve=null,dot=null,anims=[],hoverables=[],showPins=false;
+let showFam=true,D=null,mode='a',world=null,labels=[],routeCurve=null,dot=null,anims=[],hoverables=[],showPins=false;
 const view=$('#view');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -89,7 +89,7 @@ view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,3,20000);
 const ctl=new THREE.OrbitControls(cam,renderer.domElement);
-window.DBG={cam,ctl};
+window.DBG={cam,ctl,get D(){return D},hAt:(x,y)=>hAt(x,y)};
 ctl.enableDamping=true;ctl.maxPolarAngle=1.45;ctl.minDistance=25;ctl.maxDistance=5200;ctl.screenSpacePanning=false;ctl.panSpeed=1.3;
 ctl.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};ctl.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
 try{ctl.listenToKeyEvents&&ctl.listenToKeyEvents(window)}catch(e){}
@@ -233,7 +233,7 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`});
 }
-function build(){
+function build(){NIGHTM.length=0;
   if(world){scene.remove(world);world.traverse(o=>{o.geometry&&o.geometry.dispose()})}
   world=new THREE.Group();scene.add(world);anims=[];hoverables=[];setupTerrain();
   const WARM=['남해','제주도','부산','송도해수욕장'].includes(D.region)||D.warm;const P=mode==='b'?Object.assign({},PAL.b,SEA[season],season==='winter'&&WARM?{ground:0xb8c58c,res:0xe8e4d8,park:0xa9bd7c,garden:0xadc080,grass:0xb3c486,wood:0x6f8f52,golf:0xa8c07a,pitch:0xa2b874,farm:0xc9c08a,river:0x4fa3c8,crown:[0x5f8a4a,0x8a7a55,0x4f7a40],cherry:[0x8a7060],shrub:[0x5f8a4a],roof:[0xd4573f,0x3f7fcf,0x47a36b],snow:0,part:null,mats:1,boats:1,sky:['#b8d8ee','#f2f8fc']}:{}):PAL[mode],[X0,X1,Y0,Y1]=D.box,W=X1-X0,H=Y1-Y0,cx=(X0+X1)/2,cy=(Y0+Y1)/2;
@@ -253,10 +253,10 @@ function build(){
   if(D.sub&&D.sub.length){const by={};for(const[cl,n,c]of D.sub)(by[cl]=by[cl]||[]).push(strip(c,55,6));for(const cl in by)add(merge(by[cl]),new THREE.MeshBasicMaterial({color:new THREE.Color(cl)}))}
   if(mode==='b')buildB(P);else buildSimple(P);
   emphasis(P);landmarks(P);seaside(P);spotDeco(P);if(D.sub&&D.sub.length)subwayTrains();
-  if(mode==='b')decorB(P);
+  if(mode==='b'){decorB(P);if(showFam)familyMini()}
   if(mode==='c'){treesSimple();routeC()}
   if(mode==='c'||(mode==='b'&&showPins))pins();
-  applyTerrain();
+  applyTerrain();applyTOD();
   // labels
   const L=[];
   for(const m of D.marks)L.push({x:m.x,y:m.y,z:mode==='b'&&m.c!=='k'?m.z*.65:m.z,t:m.t,c:m.c});
@@ -466,7 +466,7 @@ function structKit(d,rnd){const g=new THREE.Group(),S=d.sc||1,t=d.t;
     g.add(new THREE.Mesh(merge(Array.from({length:Math.round(L/4)+1},(_,i)=>new THREE.TorusGeometry(W/2,.12,4,16,Math.PI).translate(0,0,-L/2+i*4))),mat(0xffffff)));g.children.forEach(m=>m.rotation.y=Math.PI/2)}
   else if(t==='dome'){g.add(new THREE.Mesh(new THREE.SphereGeometry(d.r||15,24,12,0,6.3,0,Math.PI/2),new THREE.MeshPhongMaterial({color:d.col||0xcfe9f2,transparent:true,opacity:.7,shininess:80})))}
   else if(t==='modern'){const L=d.L||60,W=d.W||40,H=d.H||18;g.add(new THREE.Mesh(bx(L,H,W,0,H/2,0),glassMat(sillaTex('f'),{color:d.col||0xffffff})),new THREE.Mesh(bx(L+2,1,W+2,0,H+.5,0),mat(0xe7e3dc)));if(d.curve)g.add(new THREE.Mesh(new THREE.CylinderGeometry(W*.6,W*.6,H*1.2,32,1,false,0,Math.PI).translate(L/2,H*.6,0),glassMat(sillaTex('f'))))}
-  else if(t==='deck'){const pts=d.pts;const m=new THREE.Mesh(strip(pts,d.w||3,d.y||1.2),mat(0xb08a5a));g.add(m)}
+  else if(t==='deck'){const pts=d.pts;const m=new THREE.Mesh(strip(pts,d.w||3,d.dh||1.2),mat(0xb08a5a));g.add(m);g.userData.nt=0;world.add(g);g.traverse(q=>{if(q.isMesh)q.castShadow=true});return}
   else if(t==='ferry'){const b=new THREE.Group();b.add(new THREE.Mesh(merge([bx(30,4,10,0,2,0),bx(14,4,8,-4,6,0)]),mat(0xffffff)),new THREE.Mesh(bx(30.4,1,10.4,0,.6,0),mat(0x2a6fd0)));b.position.y=0;g.add(b);const A=d.a,B=d.b;anims.push(tt=>{const u=(Math.sin(tt*.08)+1)/2;b.position.set((B[0]-A[0])*u,1,-(B[1]-A[1])*u);b.rotation.y=Math.atan2(-(B[1]-A[1]),B[0]-A[0])})}
   else if(t==='zip'){const H=d.h||80;g.add(new THREE.Mesh(merge([bx(8,H,8,0,H/2,0),bx(14,3,14,0,H,0)]),mat(0x8a5a3a)));const end=new THREE.Vector3(d.dx,4,-d.dy);g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0,H,0),end),1,.25,4),mat(0x333333)));const r=new THREE.Mesh(bx(1,2,1,0,-1.5,0),mat(0xff3b3b));g.add(r);anims.push(tt=>{const u=(tt*.06)%1;r.position.set(end.x*u,H+(4-H)*u,end.z*u)})}
   else if(t==='swanboats'){for(let i=0;i<(d.n||6);i++){const b=new THREE.Group();b.add(new THREE.Mesh(merge([new THREE.SphereGeometry(1.4,10,8).scale(1.4,.7,1).translate(0,.6,0),new THREE.CylinderGeometry(.25,.3,2,6).translate(1.4,1.6,0),new THREE.SphereGeometry(.45,8,6).translate(1.6,2.6,0)]),mat(0xffffff)));g.add(b);const ph=rnd()*6,rr=(d.r||40)*(.4+rnd()*.6);anims.push(tt=>{const a=tt*.05+ph;b.position.set(Math.cos(a)*rr,.4,Math.sin(a)*rr*.7);b.rotation.y=-a-Math.PI/2})}}
@@ -480,6 +480,16 @@ function structKit(d,rnd){const g=new THREE.Group(),S=d.sc||1,t=d.t;
   else if(t==='tractor'){const pts=d.pts,pp=path(pts,0);const tr=new THREE.Group();const ttr=new THREE.Mesh(merge([bx(3.4,1.6,2,1.2,1.6,0),bx(1.4,1.4,1.8,.2,2.9,0),new THREE.CylinderGeometry(1.1,1.1,.5,12).rotateX(Math.PI/2).translate(.2,1.1,1),new THREE.CylinderGeometry(1.1,1.1,.5,12).rotateX(Math.PI/2).translate(.2,1.1,-1)]),mat(0x2f8a3e));tr.add(ttr);
     for(let k=0;k<2;k++)tr.add(new THREE.Mesh(merge([bx(5,1.2,2.6,-3.6-k*5.6,1.3,0),bx(5,.2,2.8,-3.6-k*5.6,3.6,0),bx(.15,2.3,.15,-1.4-k*5.6,2.4,1.2),bx(.15,2.3,.15,-5.8-k*5.6,2.4,-1.2)]),mat([0xc0392b,0xe8b04a][k])));g.add(tr);g.position.set(0,0,0);
     anims.push(tt=>{const L=pp.len,s0=(tt*4)%L,q=pp.at(s0);tr.position.set(q.p.x,HG?hAt(q.p.x,-q.p.z):0,q.p.z);tr.rotation.y=Math.atan2(-q.d.z,q.d.x)})}
+  else if(t==='cheomseong'){const pts=[];for(let i=0;i<=20;i++){const u=i/20;pts.push(new THREE.Vector2(2.6*(1-.45*Math.sin(u*Math.PI*.5))+(u<.2?.4*(1-u/.2):0),u*8.2))}g.add(new THREE.Mesh(new THREE.LatheGeometry(pts,18),mat(0xd8c9a8)),new THREE.Mesh(bx(5.4,.8,5.4,0,.4,0),mat(0xc9b996)),new THREE.Mesh(merge([bx(3.2,.35,.4,0,8.4,1.4),bx(3.2,.35,.4,0,8.4,-1.4),bx(.4,.35,3.2,1.4,8.4,0),bx(.4,.35,3.2,-1.4,8.4,0)]),mat(0xc9b996)),new THREE.Mesh(bx(1,1,.3,0,4.2,2.25),mat(0x3a3328)))}
+  else if(t==='tumuli'){for(const[x,y,r]of d.at){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,12,0,6.3,0,Math.PI/2).scale(1,.42,1).translate(x-d.x,0,-(y-d.y)),mat(mode==='b'&&season==='winter'?0xc9c09a:mode==='b'&&season==='autumn'?0xb9b26a:0x6fb84e));g.add(m)}}
+  else if(t==='hand'){const sk=mat(0x6b6a5e);g.add(new THREE.Mesh(merge([bx(3,9,1.6,0,4.5,0),...[-1.1,-.35,.4,1.15].map((o,i)=>bx(.6,3.2+(i===1||i===2?.6:0),.6,o,10.3+(i===1||i===2?.3:0),0)),bx(.7,2.4,.6,-1.9,6.5,0).rotateZ(.5)]),sk))}
+  else if(t==='lighthouse'){const H=d.h||18;g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.2,H,14).translate(0,H/2,0),mat(d.col||0xffffff)),new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,2.4,12).translate(0,H+1.2,0),new THREE.MeshPhongMaterial({color:0xfff3b0,emissive:0x665500,transparent:true,opacity:.8})),new THREE.Mesh(new THREE.ConeGeometry(1.9,1.8,12).translate(0,H+3.3,0),mat(0xc0392b)))}
+  else if(t==='cathedral'){const B=mat(0xa0522d);g.add(new THREE.Mesh(merge([bx(16,12,34,0,6,0),new THREE.CylinderGeometry(3,3,22,10).translate(-5,11,-17),new THREE.CylinderGeometry(3,3,22,10).translate(5,11,-17),new THREE.CylinderGeometry(3.6,3.6,18,10).translate(0,9,-18)]),B),new THREE.Mesh(merge([new THREE.ConeGeometry(3.4,7,10).translate(-5,25.5,-17),new THREE.ConeGeometry(3.4,7,10).translate(5,25.5,-17),new THREE.ConeGeometry(4,8,10).translate(0,22,-18),new THREE.ConeGeometry(Math.SQRT1_2,1,4).rotateY(Math.PI/4).scale(17,6,35).translate(0,12,0)]),mat(0x3f5f7f)))}
+  else if(t==='buddha'){const C=mat(d.col||0xe8e4da),H=d.h||23;g.add(new THREE.Mesh(merge([new THREE.CylinderGeometry(H*.2,H*.26,H*.08,16).translate(0,H*.04,0),new THREE.CylinderGeometry(H*.11,H*.17,H*.62,14).translate(0,H*.39,0),new THREE.SphereGeometry(H*.09,14,10).translate(0,H*.78,0),new THREE.SphereGeometry(H*.05,10,8).translate(0,H*.88,0),new THREE.TorusGeometry(H*.13,H*.012,6,24).translate(0,H*.8,-H*.03)]),C))}
+  else if(t==='spiral'){const H=d.h||40;g.add(new THREE.Mesh(new THREE.CylinderGeometry(2,3,H,12).translate(0,H/2,0),mat(0xd0d4d8)));const pts=[];for(let i=0;i<=120;i++){const u=i/120,a=u*6.283*3;pts.push(new THREE.Vector3(Math.cos(a)*7,u*H,Math.sin(a)*7))}g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,.9,5,false),mat(0x8a9aa8)));
+    g.add(new THREE.Mesh(merge([bx(14,1,3,8,H,0),bx(3,1,14,0,H,8),bx(14,1,3,-8,H,0)]),mat(0x6a7a88)))}
+  else if(t==='seastacks'){for(const[x,y,r,h]of d.at){g.add(new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r,h,9).translate(x-d.x,h/2,-(y-d.y)),mat(0x7d756a)));g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(r*.7,1).scale(1,.6,1).translate(x-d.x,h+r*.2,-(y-d.y)),mat(0x3f7a3a)))}}
+  else if(t==='paifang'){g.add(new THREE.Mesh(merge([...[-6,-2,2,6].map(x=>new THREE.CylinderGeometry(.5,.5,9,8).translate(x,4.5,0)),bx(15,1.4,1.2,0,8.2,0)]),mat(0xc0392b)),new THREE.Mesh(merge([new THREE.ConeGeometry(Math.SQRT1_2,1,4).rotateY(Math.PI/4).scale(17,2.6,3),new THREE.ConeGeometry(Math.SQRT1_2,1,4).rotateY(Math.PI/4).scale(9,2.4,2.6).translate(0,1.8,0)]).translate(0,9,0),mat(0x2e7d4f)))}
   else if(t==='cubes'){const C=[0xd9d4cc,0x9a8f86,0x6b6f75,0xc9b29a,0xe8e3da,0x4a4f55];for(let i=0;i<(d.n||20);i++){const a=rnd()*6.28,r=rnd()*d.r,w=8+rnd()*12,h=5+rnd()*12;const m=new THREE.Mesh(bx(w,h,6+rnd()*10,Math.cos(a)*r,h/2,Math.sin(a)*r),mat(C[i%6]));m.rotation.y=rnd();g.add(m)}}
   if(t==='tractor'){g.userData.nt=1;g.traverse(q=>{if(q.isMesh)q.castShadow=true});world.add(g);return}
   g.position.set(d.x,0,-d.y);g.rotation.y=(d.rot||0)*Math.PI/180;g.scale.setScalar(S);g.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true}});world.add(g)}
@@ -517,6 +527,7 @@ function spotDeco(P){
       else if(T==='birch'){g=merge([new THREE.CylinderGeometry(.22,.3,9,6).translate(0,4.5,0),new THREE.IcosahedronGeometry(2.2,1).scale(.9,1.5,.9).translate(0,9.5,0)]);cols={spring:[0xb6e07a],summer:[0x8cc85a],autumn:[0xf2d24a,0xe8c23a],winter:[0xf2f2ee]}[seas];add(merge(out.map(([x,y])=>new THREE.CylinderGeometry(.24,.32,9,6).translate(x,4.5,-y))),mat(0xf4f2ec),true)}
       else if(T==='oak'){g=merge([new THREE.CylinderGeometry(.4,.6,5,6).translate(0,2.5,0),new THREE.IcosahedronGeometry(3.8,1).scale(1,.85,1).translate(0,7.6,0),new THREE.IcosahedronGeometry(2.6,1).translate(1.6,9.4,.8)]);cols={spring:[0x9fd36a,0xb3dc7a],summer:[0x3f8a3c,0x4f9a45,0x356f33],autumn:[0xc98a2a,0xa8642a,0xd9a441,0x8a5a2a],winter:[0x7a6450,0x8a7462]}[seas]}
       else if(T==='citrus'){g=merge([new THREE.CylinderGeometry(.25,.35,1.2,5).translate(0,.6,0),new THREE.IcosahedronGeometry(1.7,1).scale(1,.85,1).translate(0,2.3,0)]);cols=[0x2f6a35,0x36753a,0x2a5f30]}
+      else if(T==='bamboo'){g=merge([new THREE.CylinderGeometry(.12,.15,13,5).translate(0,6.5,0),new THREE.ConeGeometry(1.6,5,6).translate(0,12,0)]);cols=[0x6fae3f,0x5f9e35,0x7cbf4a]}
       else if(T==='arrow'){g=new THREE.ConeGeometry(.9,7,8).translate(0,3.6,0);cols=[0x3d7a8a,0x4a8a99]}
       else if(T==='cherry'){g=merge([new THREE.CylinderGeometry(.35,.5,4,6).translate(0,2,0),new THREE.IcosahedronGeometry(3.6,1).scale(1.1,.75,1.1).translate(0,6,0)]);cols={spring:[0xffb3cc,0xffc8da,0xffe0ea],summer:[0x4f9e45],autumn:[0xd9542a,0xf08a3c],winter:[0x8a6a4a]}[seas]}
       else{g=merge([new THREE.CylinderGeometry(.4,.6,4,6).translate(0,2,0),new THREE.ConeGeometry(3,8,8).translate(0,7,0),new THREE.ConeGeometry(2.2,6,8).translate(0,10,0)]);cols=[seas==='winter'?0x2f6e46:0x2f7a3e]}
@@ -549,7 +560,7 @@ function spotDeco(P){
           cs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line),120,.6,5,false));for(let i=1;i<M;i++){const s0=s1+(s2-s1)*i/M,q=(i/M-.5)*2,zt=dk+3+(H-dk-3)*q*q,a=P(s0,o,dk);cs.push(new THREE.CylinderGeometry(.15,.15,zt-dk,4).translate(a.x,dk+(zt-dk)/2,a.z))}}}
       else{for(const t of tw){const a=P(t*L,0,0);parts.push(new THREE.CylinderGeometry(1.6,3,H,8).translate(a.x,H/2,a.z));for(let i=1;i<=10;i++)for(const sg of[-1,1])for(const o of[-w,w]){const b=P(t*L+sg*i*L*.03,o,dk),top=new THREE.Vector3(a.x,H-2-i*.8,a.z);cs.push(new THREE.TubeGeometry(new THREE.LineCurve3(top,b),1,.2,4,false))}}}
       const dkG=strip([ax,ay,bx2,by2],w*2+2,dk);const dm=add(dkG,mat(0x8a8f96),true);dm.userData.nt=1;const pm=add(merge(parts),C,true);pm.userData.nt=1;const cm=add(merge(cs),cab,true);cm.userData.nt=1}
-    else if(d.k==='terrace'){const seas=mode==='b'?season:'summer',cs=(CROP.rice)[seas];for(let i=0;i<d.n;i++){const r=d.r0+i*d.dr,c=[];for(let k=0;k<=40;k++){const a=(d.dir-d.arc/2+d.arc*k/40)*Math.PI/180;c.push(d.x+Math.cos(a)*r,d.y+Math.sin(a)*r)}
+    else if(d.k==='terrace'){const seas=mode==='b'?season:'summer',cs=d.crop==='tea'?[0x3f8a3a,0x4f9a45,0x357a33]:(CROP.rice)[seas];for(let i=0;i<d.n;i++){const r=d.r0+i*d.dr,c=[];for(let k=0;k<=40;k++){const a=(d.dir-d.arc/2+d.arc*k/40)*Math.PI/180;c.push(d.x+Math.cos(a)*r,d.y+Math.sin(a)*r)}
       add(strip(c,d.dr*.78,.6),mat(cs[i%cs.length]),false);add(strip(c,d.dr*.12,1.6,d.dr*.42),mat(0x8a6a44))}}
     else if(d.k==='struct'){structKit(d,rnd)}
     else if(d.k==='paths'){walkPaths(d)}
@@ -677,7 +688,7 @@ function buildSimple(P){
 }
 function buildB(P){
   const wt=winTex(),side={},cap={},roofM=P.roof.map(c=>mat(c)),boxes=[];
-  const sm=c=>side[c]||(side[c]=mat(c,{map:wt})),cm=c=>cap[c]||(cap[c]=mat(P.snow?0xffffff:new THREE.Color(c).multiplyScalar(.82)));
+  const sm=c=>side[c]||(side[c]=(()=>{const m=mat(c,{map:wt});NIGHTM.push(m);return m})()),cm=c=>cap[c]||(cap[c]=mat(P.snow?0xffffff:new THREE.Color(c).multiplyScalar(.82)));
   const hip=new THREE.ConeGeometry(Math.SQRT1_2,1,4,1);hip.rotateY(Math.PI/4);hip.translate(0,.5,0);
   const BIG=D.b.length>1500,grp={};let ps=3;const pick2=a=>a[(ps=(ps*16807)%2147483647)%a.length];
   D.b.forEach(([h,k,n,c,cx2])=>{if(SIGN[n]){sigBuild(n,c,h*Math.max(P.hs,.85),baseOf(c));return}
@@ -733,6 +744,38 @@ function routeC(){
 }
 function pins(){const SC=D.scale||1;for(const p of D.places){const m=new THREE.MeshBasicMaterial({color:p.t==='spot'?0x2e9c5a:0xff7a1a});const pin=new THREE.Mesh(new THREE.CylinderGeometry(2*SC,2*SC,60*SC,8),m);pin.position.set(p.x,30*SC,-p.y);world.add(pin);const hd=new THREE.Mesh(new THREE.SphereGeometry(10*SC,16,12),m);hd.position.set(p.x,64*SC,-p.y);world.add(hd)}}
 
+
+// ===== 준준 가족 미니어처 (앱 meta.family.names 기준) =====
+const FAMILY=[['아빠','m',1.76,0x2f5fa8,0x1f2a38,0x2a2018],['엄마','f',1.63,0xe07a9a,0x3a3f55,0x3a2418],['하준','b',1.52,0x2e9c5a,0x2a3a5a,0x2a2018],['이준','b',1.40,0xf2a93b,0x2a3a5a,0x2a2018],
+ ['이모','f',1.62,0x9b5de5,0x2f2f3a,0x4a2c1a],['고모','f',1.60,0xd94f3d,0x2f2f3a,0x2a2018],['고모부','m',1.74,0x6b7a8a,0x2a2f38,0x2a2018],['사촌','g',1.25,0xffd166,0x5a7fc0,0x2a2018],['사촌2','b',1.05,0x48cae4,0x3a4a6a,0x2a2018],
+ ['외할머니','f',1.55,0x8a6a9a,0x4a4038,0xd8d8d8],['외할아버지','m',1.66,0x7a8a6a,0x3a3a3a,0xcfcfcf],['친할머니','f',1.54,0xc97b4a,0x4a4038,0xdedede],['친할아버지','m',1.68,0x5a6a7a,0x2f3438,0xd0d0d0]];
+function nameSprite(t){const c=cv(256,64,g=>{g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.roundRect?g.roundRect(4,8,248,48,22):g.rect(4,8,248,48);g.fill();g.fillStyle='#1d3557';g.font='700 32px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,33)});const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(1.6,.4,1);sp.renderOrder=9;return sp}
+
+// ===== 시간대(낮·밤) =====
+let NIGHTM=[],TODSEL='auto',STARS=null;
+function nightWinTex(){if(TX.nw)return TX.nw;let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const t=new THREE.CanvasTexture(cv(256,256,g=>{g.fillStyle='#000';g.fillRect(0,0,256,256);for(let j=0;j<4;j++)for(let i=0;i<4;i++){if(r()<.62){g.fillStyle=r()<.7?'#ffcf73':'#ffe9b8';g.fillRect(i*64+12,j*64+16,40,32)}}}));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/20,1/6.4);return TX.nw=t}
+function todHour(){if(TODSEL!=='auto')return +TODSEL;const d=new Date();return d.getHours()+d.getMinutes()/60}
+function applyTOD(){const h=todHour(),a=(h-6)/12*Math.PI,f=Math.max(0,Math.sin(a)),dusk=Math.max(0,1-Math.abs(h-18.4)/1.4,1-Math.abs(h-6.3)/1.2),night=f<.08&&!(dusk>.2);
+  const tgt=sun.target.position,dist=2600;if(f>0){sun.position.set(tgt.x+Math.cos(a)*dist,tgt.y+(Math.sin(a)*.95+.08)*dist,tgt.z+.45*dist)}else{sun.position.set(tgt.x-.4*dist,tgt.y+.9*dist,tgt.z+.3*dist)}
+  sun.intensity=night?.16:.18+.6*f;sun.color.set(night?0x9fb4ff:dusk>.2?0xffb070:0xffffff);hemi.intensity=night?.22:.3+.34*f;hemi.color.set(night?0x5a6a9a:dusk>.2?0xffe6d2:0xffffff);hemi.groundColor.set(night?0x1a1d2a:0xb9b2a5);
+  if(night)scene.background=skyTex('#081028','#24345e');else if(dusk>.25)scene.background=skyTex('#ff8a4a','#ffd9a8');else if(mode==='b'){}
+  if(night&&!scene.background.isTexture)scene.background=skyTex('#081028','#24345e');
+  const nw=nightWinTex();for(const m of NIGHTM){if(night){m.emissive.set(0xffffff);m.emissiveMap=nw;m.emissiveIntensity=1.5}else{m.emissive.set(0x000000);m.emissiveMap=null}m.needsUpdate=true}
+  if(night&&!STARS){const n=900,p=new Float32Array(n*3);for(let i=0;i<n;i++){const u=Math.random()*6.283,v=Math.random()*.45+.05,R=15000;p[3*i]=Math.cos(u)*Math.cos(v)*R;p[3*i+1]=Math.sin(v)*R;p[3*i+2]=Math.sin(u)*Math.cos(v)*R}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));STARS=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false}));scene.add(STARS)}
+  if(STARS)STARS.visible=night;if(scene.fog)scene.fog.color.set(night?0x101830:dusk>.25?0xffc9a0:scene.fog.color.getHex())}
+setInterval(()=>{if(TODSEL==='auto')applyTOD()},60000);
+function familyMini(){if(mode!=='b')return;const S=1.3*(D.scale>3?D.scale/3:1),skin=0xf1c9a5;let cx=0,cy=0;if(D.famAt){[cx,cy]=D.famAt}else if(D.home&&(D.home[0]||D.home[1])){[cx,cy]=D.home}
+  const R=Math.max(10,(D.famR||16))*S,grp=[];{const bbs=D.b.map(b=>{const c=b[3];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<c.length;i+=2){x0=Math.min(x0,c[i]);x1=Math.max(x1,c[i]);y0=Math.min(y0,c[i+1]);y1=Math.max(y1,c[i+1])}return[x0,x1,y0,y1]});const W=WPOLY();
+    const ok=(x,y)=>{const m=R+4;if(W.some(w=>inPoly(x,y,w)))return false;return!bbs.some(b=>x+m>b[0]&&x-m<b[1]&&y+m>b[2]&&y-m<b[3])};if(!ok(cx,cy)){let f=null;for(let r=10;r<600&&!f;r+=8)for(let k=0;k<24&&!f;k++){const a=k/24*6.283,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(ok(x,y))f=[x,y]}if(f)[cx,cy]=f}}window.DBG.famC=[cx,cy];FAMILY.forEach(([nm,k,H,top,bot,hair],i)=>{const g=new THREE.Group(),h=H,old=hair>0xb00000&&nm.includes('할');const lg=h*.46;
+    const legs=[-1,1].map(sg=>{const L=new THREE.Mesh(bx(.13,lg,.15,0,-lg/2,0),mat(bot));L.position.set(0,lg,sg*.09);return L});
+    const body=new THREE.Mesh(k==='f'||k==='g'?new THREE.CylinderGeometry(.16,.24,h*.36,8).translate(0,lg+h*.18,0):bx(.24,h*.34,.36,0,lg+h*.17,0),mat(top));
+    const arms=[-1,1].map(sg=>{const A=new THREE.Mesh(bx(.09,h*.3,.09,0,-h*.15,0),mat(top));A.position.set(0,lg+h*.33,sg*.23);return A});
+    const head=new THREE.Mesh(new THREE.SphereGeometry(h*.085,10,8),mat(skin));head.position.y=lg+h*.36+h*.09;
+    const hr=new THREE.Mesh(new THREE.SphereGeometry(h*.092,10,8,0,6.3,0,k==='f'||k==='g'?2.1:1.4),mat(hair));hr.position.copy(head.position);hr.position.y+=h*.01;
+    g.add(...legs,body,...arms,head,hr);if(k==='f'||k==='g'){const tail=new THREE.Mesh(bx(.06,h*.14,.16,-.1,0,0),mat(hair));tail.position.set(-h*.06,head.position.y-h*.08,0);g.add(tail)}
+    if(old){g.rotation.z=.06}const tag=nameSprite(nm==='사촌2'?'사촌':nm);tag.position.y=h+.45;g.add(tag);g.scale.setScalar(S);g.traverse(q=>{if(q.isMesh)q.castShadow=true});dyn(g);world.add(g);grp.push({g,legs,arms,ph:i*.7,old})});
+  anims.push(t=>{grp.forEach((p,i)=>{const sp=p.old?.055:.07,a=t*sp-i*.09,rr=R+(i%3-1)*1.1*S;const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.75;p.g.position.set(x,0,-y);p.g.rotation.y=-a-Math.PI/2+Math.PI/2*0;
+    const dx=-Math.sin(a),dy=Math.cos(a)*.75;p.g.rotation.y=Math.atan2(-dy,dx)*-1;const sw=Math.sin(t*(p.old?5:7)+p.ph)*.55;p.legs[0].rotation.z=sw;p.legs[1].rotation.z=-sw;p.arms[0].rotation.z=-sw*.7;p.arms[1].rotation.z=sw*.7})})}
 function decorB(P){
   const[X0,X1,Y0,Y1]=D.box;let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
   const bb=D.b.map(([h,k,n,c])=>{const xs=c.filter((_,i)=>!(i%2)),ys=c.filter((_,i)=>i%2);return[Math.min(...xs)-3,Math.max(...xs)+3,Math.min(...ys)-3,Math.max(...ys)+3,c]});
@@ -861,17 +904,20 @@ function info(){
   const c=$('#card'),m=D.routeM;
   const t={
    a:`<h2>A · 실제 데이터</h2><p>OpenStreetMap 건물 ${D.b.length}동을 등록된 높이·층수 그대로 세운 실측 모형.</p><div class="lg">${D.emph.length?'<span><i style="background:#f5a300"></i>우리 집</span><span><i style="background:#e8508a"></i>처가</span>':''}<span><i style="background:#fbe6a3"></i>큰길</span><span><i style="background:#7fb0d2"></i>한강</span></div><p class="note">층수 없는 건물은 유형별 기본 높이. 한강 물가선은 한강 자전거길 기준 근사.</p>`,
-   b:`<h2>B · 미니어처 · ${SNAME[season]}</h2><div class="seg ss" role="group" aria-label="계절">${Object.keys(SNAME).map(k=>`<button type="button" data-s="${k}" aria-pressed="${k===season}">${SNAME[k]}</button>`).join('')}</div><p>건물에 마우스를 올리면 단지 이름. 한강공원·단지 안을 사람이 걷고 전철·자동차·오리배가 움직임.</p><button class="tool" id="pinT" type="button" aria-pressed="${showPins}">준준 TRIP 장소 ${showPins?'끄기':'켜기'}</button><p class="note">횡단보도·신호등은 큰 교차로 기준 자동 배치. 건물 높이 55% 축소.</p>`,
+   b:`<h2>B · 미니어처 · ${SNAME[season]}</h2><div class="seg ss" role="group" aria-label="계절">${Object.keys(SNAME).map(k=>`<button type="button" data-s="${k}" aria-pressed="${k===season}">${SNAME[k]}</button>`).join('')}</div><p>건물에 마우스를 올리면 단지 이름. 한강공원·단지 안을 사람이 걷고 전철·자동차·오리배가 움직임.</p><button class="tool" id="pinT" type="button" aria-pressed="${showPins}">준준 TRIP 장소 ${showPins?'끄기':'켜기'}</button><button type="button" class="tool" id="famT" style="margin-top:6px">${showFam?'우리 가족 숨기기':'우리 가족 보이기'}</button><p class="note">횡단보도·신호등은 큰 교차로 기준 자동 배치. 건물 높이 55% 축소.</p>`,
    c:`<h2>C · 준준 TRIP</h2>${D.routeM?`<p><b>${esc(D.routeLabel)}</b> 도로 경로 ${fmt(m)} · ${D.routeMin?`자동차 약 ${D.routeMin}분`:`도보 약 ${Math.round(m/67)}분`}</p>`:''}<p>범위 안 준준 TRIP 장소 ${D.places.length}곳. 이름표를 누르면 상세 정보.</p><div class="lg"><span><i style="background:#ff7a1a"></i>식당</span><span><i style="background:#2e9c5a"></i>스팟</span><span><i style="background:#ff7a1a;border-radius:50%"></i>도보 경로</span></div><p class="note">장소 데이터: 준준 TRIP db.json (2026-12-09 기준)</p>${D.region==='출근길'?'<p class="note">경로·시간은 도로 등급별 평균 속도로 계산한 추정치. 신라교역 위치는 고덕비즈밸리로6길 기준 근사.</p>':''}`
   }[mode];
   c.innerHTML=t+navHTML()+'<p class="note">지도 데이터 © OpenStreetMap 기여자</p>';
   c.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const s=SPOTS()[+b.dataset.go];flyTo(s[1],s[2])}));
   c.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{season=b.dataset.s;try{localStorage.setItem('deokso3d.season',season)}catch(e){}build();info()}));
+  const ft=c.querySelector('#famT');if(ft)ft.addEventListener('click',()=>{showFam=!showFam;build();info()});
   const pt=c.querySelector('#pinT');if(pt)pt.addEventListener('click',()=>{showPins=!showPins;build();info()});
 }
 function home(){const s=innerWidth<600?1.25:1;if(D.region==='덕소'){cam.position.set(1050*s,620*s,-900*s);ctl.target.set(-120,0,180)}else{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0),m=['출근길','제주도','남해'].includes(D.region)?{x:(X0+X1)/2,y:(Y0+Y1)/2}:D.marks[0];ctl.target.set(m.x,0,-m.y);cam.position.set(m.x+R*.2*s,R*(D.region==='출근길'?.62:D.region==='제주도'?.5:.4)*s,-m.y+R*.38*s)}ctl.update()}
 let region='deokso';const REG={deokso:['data.json','덕소역 ↔ 도심역 · 한강공원'],godeok:['godeok.json','신라교역 · 고덕비즈밸리 · 상일동역'],commute:['commute.json','덕소 → 고덕 출근길'],seoul:['seoul.json','서울 개요 · 간선도로·지하철·한강'],busan:['busan.json','부산 송도 · 감천항 · 자갈치 · 중앙동'],jebu:['jebu.json','화성 제부도 · 바닷길 · 해수욕장'],namhae:['namhae.json','남해 · 독일마을 · 다랭이마을 · 보리암'],jeju:['jeju.json','제주도 · 한라산 · 성산일출봉']},CACHE={};
-const SPOTLIST=/*SPOTS*/[["anseong", "안성팜랜드", 9, "p0098"], ["childpark", "어린이대공원", 7, "p0012"], ["hwadam", "화담숲", 7, "p0042"], ["seoulpark", "서울대공원", 7, "p0048"], ["dinotree", "덕평공룡수목원", 5, "p0040"], ["morningcalm", "아침고요수목원", 4, "p0045"], ["folkvillage", "한국민속촌", 4, "p0055"], ["insectpark", "곤충테마파크", 4, "p0086"], ["watergarden", "물의정원", 3, "p0008"], ["sanjeong", "산정호수", 3, "p0077"], ["herbisland", "허브아일랜드", 3, "p0080"], ["heyri", "헤이리마을", 3, "p0090"], ["bounce", "바운스 슈퍼파크 하남", 2, "p0003"], ["hongneung", "홍릉·유릉", 2, "p0004"], ["petitefrance", "쁘띠프랑스", 2, "p0038"], ["nami", "남이섬", 2, "p0052"], ["pyeonggang", "평강랜드", 2, "p0074"], ["woljeongsa", "월정사", 2, "p0118"], ["vision", "비젼센터", 2, "p0017"], ["baekje", "한성백제박물관", 1, "p0010"], ["jobworld", "한국잡월드", 1, "p0029"], ["songdopark", "인천송도센트럴파크", 1, "p0093"], ["alpaca", "알파카월드", 1, "p0106"], ["skyranch", "하늘목장", 1, "p0120"], ["lotte", "롯데월드타워", 1, "pmw7akxg07hk2"], ["sujongsa", "수종사", 1, "pmw7av4qg9j4h"], ["worldcup", "서울월드컵경기장", 1, "pmxfbxv942sy3"]]/*END*/;for(const[k,n,v]of SPOTLIST){REG[k]=['spot_'+k+'.json',`준준 TRIP 여행지 · ${n} (방문 ${v}회)`];const o=document.createElement('option');o.value=k;o.textContent=`${n} (${v}회)`;$('#spot').appendChild(o)}
+const RESLIST=/*RES*/[["gj_bulguksa", "경주 불국사", "석가탑·다보탑"], ["gj_center", "경주 첨성대·동궁과월지", "대릉원"], ["hahoe", "안동 하회마을", "물돌이"], ["homigot", "포항 호미곶", "상생의 손"], ["jeonju", "전주 한옥마을", "경기전·전동성당"], ["yeosu", "여수 오동도", "해상케이블카"], ["suncheon", "순천만 습지", "갈대밭·용산전망대"], ["damyang", "담양 죽녹원", "대나무숲"], ["boseong", "보성 녹차밭", "대한다원"], ["gangneung", "강릉 경포대", "경포호·해변"], ["seorak", "설악산", "권금성 케이블카"], ["chuncheon", "춘천 레고랜드", "소양강스카이워크"], ["tongyeong", "통영 동피랑", "케이블카·강구안"], ["geoje", "거제 바람의언덕", "풍차"], ["haeundae", "부산 해운대·광안대교", "해변"], ["danyang", "단양 도담삼봉", "만천하스카이워크"], ["kkotji", "태안 꽃지해수욕장", "할미·할아비바위"], ["everland", "에버랜드", "T익스프레스"], ["lotteworld", "롯데월드", "매직아일랜드"], ["wolmido", "인천 월미도·차이나타운", ""], ["jeondeungsa", "강화 전등사", "정족산성"], ["bongeunsa", "봉은사", "미륵대불"]]/*RESEND*/;
+const SPOTLIST=/*SPOTS*/[["anseong", "안성팜랜드", 9, "p0098"], ["childpark", "어린이대공원", 7, "p0012"], ["hwadam", "화담숲", 7, "p0042"], ["seoulpark", "서울대공원", 7, "p0048"], ["dinotree", "덕평공룡수목원", 5, "p0040"], ["morningcalm", "아침고요수목원", 4, "p0045"], ["folkvillage", "한국민속촌", 4, "p0055"], ["insectpark", "곤충테마파크", 4, "p0086"], ["watergarden", "물의정원", 3, "p0008"], ["sanjeong", "산정호수", 3, "p0077"], ["herbisland", "허브아일랜드", 3, "p0080"], ["heyri", "헤이리마을", 3, "p0090"], ["bounce", "바운스 슈퍼파크 하남", 2, "p0003"], ["hongneung", "홍릉·유릉", 2, "p0004"], ["petitefrance", "쁘띠프랑스", 2, "p0038"], ["nami", "남이섬", 2, "p0052"], ["pyeonggang", "평강랜드", 2, "p0074"], ["woljeongsa", "월정사", 2, "p0118"], ["vision", "비젼센터", 2, "p0017"], ["baekje", "한성백제박물관", 1, "p0010"], ["jobworld", "한국잡월드", 1, "p0029"], ["songdopark", "인천송도센트럴파크", 1, "p0093"], ["alpaca", "알파카월드", 1, "p0106"], ["skyranch", "하늘목장", 1, "p0120"], ["lotte", "롯데월드타워", 1, "pmw7akxg07hk2"], ["sujongsa", "수종사", 1, "pmw7av4qg9j4h"], ["worldcup", "서울월드컵경기장", 1, "pmxfbxv942sy3"]]/*END*/;{const g1=document.createElement('optgroup');g1.label='준준 TRIP 다녀온 곳';$('#spot').appendChild(g1);for(const[k,n,v]of SPOTLIST){REG[k]=['spot_'+k+'.json',`준준 TRIP 여행지 · ${n} (방문 ${v}회)`];const o=document.createElement('option');o.value=k;o.textContent=`${n} (${v}회)`;g1.appendChild(o)}
+  const g2=document.createElement('optgroup');g2.label='국내 휴양지';$('#spot').appendChild(g2);for(const[k,n,sub]of RESLIST){REG[k]=['spot_'+k+'.json',`국내 휴양지 · ${n}${sub?' · '+sub:''}`];const o=document.createElement('option');o.value=k;o.textContent=n;g2.appendChild(o)}}
 const hashOf=()=>region==='deokso'?'#'+mode:'#'+region+'-'+mode;
 async function loadRegion(r,m){region=r;{const sp=SPOTLIST.find(x=>x[0]===r),tl=document.getElementById('tripLink');if(tl){if(sp&&sp[3]){tl.href='../#p-'+sp[3];tl.style.display=''}else tl.style.display='none'}}$('#sub').textContent=REG[r][1];document.querySelectorAll('.rg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('#spot').value=$('#spot').querySelector(`option[value="${r}"]`)?r:'';
   if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode)}
@@ -879,7 +925,7 @@ function setMode(m){mode=m;document.querySelectorAll('.bar .seg:not(.rg) button'
 
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-900,1400,700);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-1700,right:1700,top:1700,bottom:-1700,near:100,far:4200});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;
-scene.add(sun,sun.target,new THREE.HemisphereLight(0xffffff,0xb9b2a5,.62));
+const hemi=new THREE.HemisphereLight(0xffffff,0xb9b2a5,.62);scene.add(sun,sun.target,hemi);
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(view);
 
@@ -914,7 +960,7 @@ document.querySelectorAll('.bar .seg:not(.rg) button').forEach(b=>b.addEventList
 document.querySelectorAll('.rg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.r!==region)loadRegion(b.dataset.r)}));
 $('#spot').addEventListener('change',e=>{const v=e.target.value;if(v&&v!==region)loadRegion(v,'b')});
 const parseHash=()=>{const h=location.hash.slice(1),[r,m]=h.includes('-')?h.split('-'):['deokso',h];return[REG[r]?r:'deokso',PAL[m]?m:'a']};
-$('#reset').addEventListener('click',home);
+$('#reset').addEventListener('click',home);$('#tod').addEventListener('change',e=>{TODSEL=e.target.value;applyTOD()});
 addEventListener('hashchange',()=>{const[r,m]=parseHash();if(r!==region)loadRegion(r,m);else if(m!==mode)setMode(m)});
 resize();const[r0,m0]=parseHash();loadRegion(r0,m0).then(()=>{$('#load').remove();requestAnimationFrame(frame)})
  .catch(e=>{$('#load').textContent='데이터를 불러오지 못했습니다: '+e.message});
