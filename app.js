@@ -687,7 +687,7 @@ function openDetail(id) {
         <div class="wide btns rw" style="margin:0"><button class="primary" data-act="nsave">평점 저장</button><a class="mini g" href="${L_.google}" target="_blank" rel="noopener" style="padding:7px 11px">구글에서 확인</a><a class="mini n" href="${L_.naver}" target="_blank" rel="noopener" style="padding:7px 11px">네이버에서 확인</a></div>
       </div>
       <div class="sec">정보</div><dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0"><a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
+      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0">${(window.IDX3D||{})[p.id] ? `<a class="g" href="map/#${(window.IDX3D||{})[p.id]}" style="background:#1f7a6b;color:#fff">3D 지도</a>` : ''}<a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
       <div class="sec">관리</div><div class="btns" style="margin:0"><button class="rw" data-act="geocode">좌표 찾기</button><button class="rw" data-act="edit">수정</button><button class="rw danger" data-act="del">삭제</button></div>
     </details>
     </div>
@@ -4693,6 +4693,7 @@ function bindOnce() {
     if (!isRO()) return; const b = e.target.closest('.rw, .rw-chips .chip'); if (!b) return;
     e.stopPropagation(); e.preventDefault(); toast('읽기 전용 — GitHub 토큰을 넣으면 기록·저장 가능'); goToken();
   }, true);
+  fetch('map/index3d.json').then(r => r.ok ? r.json() : {}).then(j => { window.IDX3D = j; }).catch(() => {});   // 12/11 3D 지도 연결표
   $('#add-btn').onclick = () => openPlaceForm(); $('#fab-add').onclick = () => openPlaceForm();
   $('#today-btn').onclick = () => todayPick();
   $$('#q, #q-pc, #q-hdr').forEach(i => { if (!i) return; i.setAttribute('enterkeyhint', 'search'); i.addEventListener('keydown', e => {   /* 11/07 결과 없을 때 엔터 = 국내·전 세계 새로 찾기 */
