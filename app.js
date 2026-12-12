@@ -1917,6 +1917,7 @@ function tripArt(t) { return tripCoverStyle(t).replace('background-image:', '');
 const SEASON_COPY = { '봄': ['봄나들이', '꽃 피는 계절, 가까운 개울과 공원부터'], '여름': ['여름 물놀이', '시원한 계곡과 바다, 그리고 냉면'], '가을': ['가을 식도락', '제철 먹거리를 찾아 떠나는 짧은 여행'], '겨울': ['겨울 온기', '눈썰매와 뜨끈한 국물 한 그릇'] };
 const SEASON_EN = { '봄': 'spring', '여름': 'summer', '가을': 'autumn', '겨울': 'winter' };
 const ICO = {
+  cube: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>',   /* 12/12 3D 지도 */
   gear: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',   /* 11/08 설정 */
   search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>',
   bell: '<svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10 21h4"></path></svg>',
@@ -2004,7 +2005,7 @@ function renderHomePhone(d) {
         <h1>${esc(d.title)},<br>어디로 갈까?</h1>
         <p class="sub">${esc(d.famName)} 휴양지 ${d.spots.length}곳, 맛집 ${d.rests.length}곳</p>
         <form class="ph-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"></form>
-        <div class="ph-quick"><button class="gold" data-act="today"><i>${ICO.eat}</i>오늘 뭐 먹지</button><button data-act="planner"><i>${ICO.plan}</i>여행 만들기</button><button data-act="explore"><i>${ICO.map}</i>지도로 찾기</button><button data-act="wish"><i>${ICO.star}</i>가고싶다</button></div>
+        <div class="ph-quick"><button class="gold" data-act="today"><i>${ICO.eat}</i>오늘 뭐 먹지</button><button data-act="planner"><i>${ICO.plan}</i>여행 만들기</button><button data-act="explore"><i>${ICO.map}</i>지도로 찾기</button><button data-act="map3d"><i>${ICO.cube}</i>3D 지도</button><button data-act="wish"><i>${ICO.star}</i>가고싶다</button></div>
       </div></div>
     ${fp ? `<div class="ph-feat"><div class="tile${img ? ' ph' : ' info'}" style="${img ? `background:linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,0) 50%),url('${img}') center/cover` : ''}">${!img ? `<div class="km">${di ? fmtKm(di.km) + '<small>km</small>' : '—'}</div><div class="sub">${di ? `${esc(baseShort())}에서 ${minText(di.min)}` : '위치 없음'}</div>` : ''}<span class="rank">이번 계절 ${S.heroIdx + 1}순위</span><span class="where">${fp.type === 'spot' ? '휴양지' : esc(cuisineOf(fp)[0] || '식당')} · ${esc(areaOf(fp))}</span></div>
       <div class="body"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2>${esc(fp.name)}</h2><p class="meta">${esc(distText(fp))}</p></div><button class="wish${fp.wish ? ' on' : ''}" data-wish="${fp.id}">${ICO.star}</button></div>
@@ -2045,7 +2046,7 @@ function renderHomePC(d) {
         ${fp ? `<p class="body"><span class="nm"><span class="lbl">이번 계절 ${i + 1}순위</span>${esc(fp.name)}</span>${esc(areaOf(fp))} · ${esc(distText(fp))}<span class="why">${d.why(feat).map(w => `<span>${esc(w)}</span>`).join('')}</span></p><div class="cta"><button class="wt-btn" data-reco="${fp.id}">근처 식당 ${d.nearRest(fp)}곳</button></div>` : ''}
       </div>
       <form class="pc-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"><button class="wt-btn">검색</button></form>
-      <div class="pc-quick"><button class="gold" data-act="today">오늘 뭐 먹지</button><button data-act="planner">여행 만들기</button><button data-act="explore">지도로 찾기</button><button data-act="wish">★ 가고싶다</button></div>
+      <div class="pc-quick"><button class="gold" data-act="today">오늘 뭐 먹지</button><button data-act="planner">여행 만들기</button><button data-act="explore">지도로 찾기</button><button data-act="map3d">3D 지도</button><button data-act="wish">★ 가고싶다</button></div>
       <div class="pc-stats"><div><b>${d.spots.length}</b><small>휴양지</small></div><div><b>${d.rests.length}</b><small>식당</small></div><div><b class="gold">${d.totalVisits}</b><small>방문 기록</small></div><div><b>${d.trips.length}</b><small>여행</small></div></div>
       ${n > 1 ? `<div class="pc-count">${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}</div><div class="pc-arrows"><button class="prev" data-act="feat-prev"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button><button data-act="feat-next"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button></div>` : ''}
       ${d.feats.slice(0, 2).map((x, k) => dcard(d.feats[(i + k) % n], k)).join('')}
@@ -2133,6 +2134,7 @@ function renderHome() {
     if (act === 'tone') { openTonePicker(); return; }
     if (act === 'theme') { LS.set('theme', isDark() ? 'light' : 'dark'); applyTheme(); renderHome(); return; }   // 홈에서 바로 다크/라이트 전환
     if (act === 'settings') showView('settings');
+    if (act === 'map3d') { location.href = 'map/'; return; }   // 12/12 3D 지도
     if (act === 'today') todayPick();
     if (act === 'planner') openPlanner();
     if (act === 'explore') { showView('explore'); fitToVisible(); }

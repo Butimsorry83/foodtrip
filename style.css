@@ -50,6 +50,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 .base-btn { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 3px; padding: 8px 14px; max-width: 220px; overflow: hidden; font-weight: 400; font-size: calc(14px * var(--fz, 1)); }
 .base-btn .base-ico { color: var(--accent); } .base-btn #base-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .base-btn .chev { opacity: .6; }
 .icon-btn { width: 36px; height: 36px; border-radius: 3px; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: calc(20px * var(--fz, 1)); line-height: 1; font-weight: 700; flex: none; }
+.icon-btn.map3d { display: inline-grid; place-items: center; text-decoration: none; font-size: calc(13px * var(--fz, 1)); font-weight: 800; letter-spacing: -.5px; background: #1f7a6b; }
 .icon-btn.today { font-size: calc(16px * var(--fz, 1)); }
 .sync { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); flex: none; }
 .sync.ok { background: var(--success); } .sync.busy { background: var(--accent); animation: pulse 1s infinite; } .sync.err { background: #ef7a6c; } .sync.local { background: rgba(255,255,255,.35); }
@@ -88,9 +89,9 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .ph-copy .sub { font-size: calc(14px * var(--fz, 1)); color: var(--text-on-dark-2); margin-top: 12px; }
 .ph-search { margin-top: 22px; height: 54px; background: #fff; border-radius: 16px; display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--text-2); box-shadow: 0 10px 24px rgba(0,0,0,.18); }
 .ph-search svg { color: var(--primary-2); } .ph-search input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: calc(15px * var(--fz, 1)); background: none; color: #10202a; }
-.ph-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+.ph-quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; }
 .ph-quick button { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: calc(12px * var(--fz, 1)); font-weight: 500; background: none; border: 0; color: #fff; padding: 0; }
-.ph-quick button i { width: 58px; height: 58px; border-radius: 18px; background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; }
+.ph-quick button i { width: 54px; height: 54px; border-radius: 18px; background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; }
 .ph-quick button i svg { width: 26px; height: 26px; } .ph-quick button.gold i { background: var(--accent); color: var(--on-accent); }
 .ph-feat { margin: -92px 16px 0; position: relative; background: var(--panel); border-radius: 24px; overflow: hidden; box-shadow: 0 14px 34px color-mix(in srgb,var(--hero) 16%,transparent); }
 .ph-feat .tile { height: 180px; width: 100%; justify-content: flex-start; align-items: flex-end; }
