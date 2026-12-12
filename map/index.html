@@ -33,6 +33,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",sy
 .tool{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:inherit;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
 .tool[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #view{position:fixed;inset:0}
+#seaBtn{position:fixed;right:14px;bottom:178px;z-index:29;background:#fff;color:#c2571a;border:2px solid #ff9f43;border-radius:24px;padding:10px 16px;font:700 14px 'Gothic A1',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
+#seaBtn[aria-pressed=true]{background:#ff9f43;color:#fff}body.tlon #seaBtn{display:none}.fd.se{background:#ff9f43;color:#fff}.fd.se.gone{background:#fff;color:#c2571a;border-color:#ff9f43}
+@media(max-width:600px){#seaBtn{bottom:auto;top:400px;right:10px;padding:8px 12px;font-size:13px}}
+
 #stBtn{position:fixed;right:14px;bottom:74px;z-index:29;background:#fff;color:#8a5a00;border:2px solid #f4b400;border-radius:24px;padding:10px 16px;font:700 14px 'Gothic A1',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
 body.kor #stBtn{bottom:126px}body.tlon #stBtn{display:none}
 #st{position:fixed;inset:0;z-index:40;background:rgba(20,28,34,.45);display:flex;align-items:center;justify-content:center;font-family:'Gothic A1',sans-serif}
@@ -1236,7 +1240,7 @@ function info(){
   }[mode];
   c.innerHTML=t+navHTML()+'<p class="note">지도 데이터 © OpenStreetMap 기여자</p>';
   c.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const s=SPOTS()[+b.dataset.go];flyTo(s[1],s[2])}));
-  c.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{season=b.dataset.s;try{localStorage.setItem('deokso3d.season',season)}catch(e){}build();info()}));
+  c.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{season=b.dataset.s;try{localStorage.setItem('deokso3d.season',season)}catch(e){}build();info();if(SRC.on)seaBuild();else seaUI()}));
   const ft=c.querySelector('#famT');if(ft)ft.addEventListener('click',()=>{showFam=!showFam;build();info()});
   const pt=c.querySelector('#pinT');if(pt)pt.addEventListener('click',()=>{showPins=!showPins;build();info()});
 }
@@ -1247,7 +1251,7 @@ const SPOTLIST=/*SPOTS*/[["anseong", "안성팜랜드", 9, "p0098"], ["childpark
   const g2=document.createElement('optgroup');g2.label='국내 휴양지';$('#spot').appendChild(g2);for(const[k,n,sub]of RESLIST){REG[k]=['spot_'+k+'.json',`국내 휴양지 · ${n}${sub?' · '+sub:''}`];const o=document.createElement('option');o.value=k;o.textContent=n;g2.appendChild(o)}}
 const hashOf=()=>region==='deokso'?'#'+mode:'#'+region+'-'+mode;
 async function loadRegion(r,m){region=r;{const sp=SPOTLIST.find(x=>x[0]===r),tl=document.getElementById('tripLink');if(tl){if(sp&&sp[3]){tl.href='../#p-'+sp[3];tl.style.display=''}else tl.style.display='none'}}$('#sub').textContent=REG[r][1];document.querySelectorAll('.rg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('#spot').value=$('#spot').querySelector(`option[value="${r}"]`)?r:'';
-  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode);if(!D.diorama&&$('#tl'))tlClose();tlUI();orbStop();let pv=false;try{pv=sessionStorage.getItem('ft3dPreview');sessionStorage.removeItem('ft3dPreview')}catch(e){}if(pv)FOOD.on=true;foodBuild();nxBuild();stUI();if(pv){try{const ll=JSON.parse(pv);if(Array.isArray(ll)&&D.proj){const[LA,LO,KX,KY]=D.proj,x=(ll[1]-LO)*KX,y=(ll[0]-LA)*KY,[X0,X1,Y0,Y1]=D.box;if(x>X0&&x<X1&&y>Y0&&y<Y1&&!D.diorama)flyTo(x,y,Math.max(700,320*(D.scale||1),(X1-X0)/10))}}catch(e){}orbStart()}}
+  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode);if(!D.diorama&&$('#tl'))tlClose();tlUI();orbStop();let pv=false;try{pv=sessionStorage.getItem('ft3dPreview');sessionStorage.removeItem('ft3dPreview')}catch(e){}if(pv)FOOD.on=true;foodBuild();nxBuild();stUI();seaBuild();if(pv){try{const ll=JSON.parse(pv);if(Array.isArray(ll)&&D.proj){const[LA,LO,KX,KY]=D.proj,x=(ll[1]-LO)*KX,y=(ll[0]-LA)*KY,[X0,X1,Y0,Y1]=D.box;if(x>X0&&x<X1&&y>Y0&&y<Y1&&!D.diorama)flyTo(x,y,Math.max(700,320*(D.scale||1),(X1-X0)/10))}}catch(e){}orbStart()}}
 function setMode(m){mode=m;document.querySelectorAll('.bar .seg:not(.rg) button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(location.hash!==hashOf())history.replaceState(null,'',hashOf());tip.style.display='none';build();info()}
 
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-900,1400,700);sun.castShadow=true;
@@ -1336,7 +1340,7 @@ function foodPos(w,h,v,cd){if(!FOOD.on)return;const far=!!(D&&D.diorama&&cd>2200
 const NX={on:false,items:[],list:[]};let IDX3=null,ORB=null;const HOME_LL=[37.5815,127.2131];
 async function nxIdx(){if(IDX3)return IDX3;try{IDX3=await fetch('index3d.json').then(r=>r.json())}catch(e){IDX3={}}return IDX3}
 const kmTo=(la,lo)=>{const r=Math.PI/180,a=Math.sin((la-HOME_LL[0])*r/2)**2+Math.cos(la*r)*Math.cos(HOME_LL[0]*r)*Math.sin((lo-HOME_LL[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(a))};
-const drv=km=>{const m=Math.round(km*1.35/65*60+10);return m<60?`약 ${m}분`:`약 ${Math.floor(m/60)}시간${m%60?' '+m%60+'분':''}`};
+const drv=km=>{const m=Math.round(km*1.25/80*60+10);return m<60?`약 ${m}분`:`약 ${Math.floor(m/60)}시간${m%60?' '+m%60+'분':''}`};
 function nxUI(){let b=$('#nxBtn');if(!b){b=document.createElement('button');b.id='nxBtn';b.onclick=()=>{NX.on=!NX.on;nxBuild()};document.body.appendChild(b)}
   b.style.display=D&&D.diorama?'':'none';b.setAttribute('aria-pressed',NX.on);b.textContent=NX.on?`🧭 후보 ${NX.list.length}곳 끄기`:'🧭 다음 여행 후보'}
 async function nxBuild(){let box=$('#nxc');if(!box){box=document.createElement('div');box.id='nxc';document.body.appendChild(box)}for(const it of NX.items)it.d.remove();NX.items=[];NX.list=[];
@@ -1357,10 +1361,10 @@ function orbTick(now){if(!ORB||fly)return;const dt=Math.min(.05,(now-ORB.last)/1
 // ⑥ 스탬프 도감: 다녀온 여행지마다 스탬프 + 특산물·과학 학습 카드 (stamps.json)
 const ST={d:null,g:'',rows:[]};
 function stUI(){let b=$('#stBtn');if(!b){b=document.createElement('button');b.id='stBtn';b.textContent='📮 스탬프 도감';b.onclick=stOpen;document.body.appendChild(b)}document.body.classList.toggle('kor',!!(D&&D.diorama))}
-async function stOpen(){if(!ST.d){try{ST.d=await fetch('stamps.json').then(r=>r.json())}catch(e){return}}const P=await dbPlaces(),ix=await nxIdx(),byId={};for(const p of P)byId[p.id]=p;
+async function stOpen(){if(!await stRows())return;let m=$('#st');if(!m){m=document.createElement('div');m.id='st';m.addEventListener('click',e=>{if(e.target===m)stClose()});document.body.appendChild(m)}stGrid()}
+async function stRows(){if(!ST.d){try{ST.d=await fetch('stamps.json').then(r=>r.json())}catch(e){return false}}const P=await dbPlaces(),ix=await nxIdx(),byId={};for(const p of P)byId[p.id]=p;
   const pids={},nm={};for(const x of SPOTLIST){nm[x[0]]=x[1];if(x[3])(pids[x[0]]=pids[x[0]]||[]).push(x[3])}for(const x of RESLIST)nm[x[0]]=x[1];for(const id in ix){const k=String(ix[id]).split('-')[0];if(ST.d.s[k])(pids[k]=pids[k]||[]).push(id)}
-  ST.rows=Object.entries(ST.d.s).map(([k,[g,e,sp,sc]])=>{let n=0,first='';for(const id of new Set(pids[k]||[])){const p=byId[id];if(!p)continue;const ds=(p.visitLog||[]).map(v=>v.date).filter(Boolean).sort();n+=Math.max(ds.length,p.visits||0);if(ds[0]&&(!first||ds[0]<first))first=ds[0]}return{k,g,e,sp,sc,n,first,name:nm[k]||k}});
-  let m=$('#st');if(!m){m=document.createElement('div');m.id='st';m.addEventListener('click',e=>{if(e.target===m)stClose()});document.body.appendChild(m)}stGrid()}
+  ST.rows=Object.entries(ST.d.s).map(([k,[g,e,sp,sc]])=>{let n=0,first='';for(const id of new Set(pids[k]||[])){const p=byId[id];if(!p)continue;const ds=(p.visitLog||[]).map(v=>v.date).filter(Boolean).sort();n+=Math.max(ds.length,p.visits||0);if(ds[0]&&(!first||ds[0]<first))first=ds[0]}return{k,g,e,sp,sc,n,first,name:nm[k]||k}});return true}
 function stClose(){const m=$('#st');if(m)m.remove()}
 function stGrid(){const m=$('#st'),R=ST.rows,got=R.filter(r=>r.n>0).length,G=ST.d.groups,L=ST.g?R.filter(r=>r.g===ST.g):R;
   m.innerHTML=`<div class="pn" role="dialog" aria-label="스탬프 도감"><div class="hd"><h2>📮 우리 가족 스탬프 도감</h2><b style="color:#e4576e">${got} / ${R.length}</b><button class="x" aria-label="닫기">✕</button></div><div class="bar2"><i style="width:${got/R.length*100}%"></i></div>
@@ -1372,6 +1376,20 @@ function stCard(r){const m=$('#st');m.innerHTML=`<div class="pn" role="dialog" a
   <div class="fact"><b>🍎 지역 특산물·자랑</b>${esc(r.sp)}</div><div class="fact"><b>🔬 과학 포인트</b>${esc(r.sc)}</div>
   <div class="act"><button data-a="go">3D로 보기 ▶</button><button class="b2" data-a="bk">← 도감으로</button></div></div>`;
   m.querySelector('.x').onclick=stClose;m.querySelector('[data-a=bk]').onclick=stGrid;m.querySelector('[data-a=go]').onclick=()=>{stClose();location.hash=r.k+'-b'}}
+
+// ⑧ 계절 추천: 지도 계절(봄·여름·가을·겨울)에 어울리는 여행지 — 안 가 본 곳 우선, 집에서 가까운 순
+const SRC={on:false,items:[],list:[]};const SEMO={'봄':'🌸','여름':'🏖️','가을':'🍂','겨울':'⛄'};const seaName=()=>({spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'})[season]||'겨울';
+function seaUI(){let b=$('#seaBtn');if(!b){b=document.createElement('button');b.id='seaBtn';b.onclick=()=>{SRC.on=!SRC.on;seaBuild()};document.body.appendChild(b)}const sn=seaName();b.style.display=D&&D.diorama?'':'none';b.setAttribute('aria-pressed',SRC.on);b.textContent=SRC.on?`${SEMO[sn]} ${sn} 추천 ${SRC.list.length}곳 끄기`:`${SEMO[sn]} 지금 가기 좋은 곳`}
+async function seaBuild(){let box=$('#nxc');if(!box){box=document.createElement('div');box.id='nxc';document.body.appendChild(box)}for(const it of SRC.items)it.d.remove();SRC.items=[];SRC.list=[];
+  if(!SRC.on||!D||!D.diorama){seaUI();return}if(!await stRows()){seaUI();return}const sn=seaName(),SS=ST.d.season||{},pos={};for(const m of D.marks)if(m.go)pos[m.go.split('-')[0]]=[m.x,m.y];const[LA,LO,KX,KY]=D.proj;
+  for(const r of ST.rows){const why=(SS[r.k]||{})[sn];if(!why||!pos[r.k])continue;const[x,y]=pos[r.k],km=kmTo(LA+y/KY,LO+x/KX);SRC.list.push({...r,why,x,y,km})}
+  SRC.list.sort((a,b)=>(!!a.n-!!b.n)||(a.km-b.km));
+  for(const o of SRC.list){const d=document.createElement('div');d.className='fd se'+(o.n?' gone':'');d.textContent=`${o.e} ${o.name}`;d.setAttribute('role','button');d.tabIndex=0;const f=()=>seaShow(o);d.addEventListener('click',f);d.addEventListener('keydown',e=>{if(e.key==='Enter')f()});box.appendChild(d);SRC.items.push({d,k:'x',v:new THREE.Vector3(o.x,hAt(o.x,o.y)+34*(D.scale||1),-o.y)})}
+  seaUI();seaList()}
+function seaList(){const sn=seaName(),nw=SRC.list.filter(o=>!o.n).length;$('#card').innerHTML=`<h2>${SEMO[sn]} ${sn}에 가기 좋은 곳 ${SRC.list.length}곳</h2><p class="note">안 가 본 곳 ${nw}곳 먼저 · 집(덕소)에서 가까운 순 · 아래 계절 버튼을 바꾸면 추천도 바뀜</p><div class="nxl">${SRC.list.map((o,i)=>`<button data-i="${i}"><span>${o.e} ${esc(o.name)}${o.n?' ✓':''}<br><small style="white-space:normal">${esc(o.why)}</small></span><small>${Math.round(o.km)}km · ${drv(o.km)}</small></button>`).join('')}</div><div class="seg" style="margin:6px 0">${['spring','summer','autumn','winter'].map(k=>`<button data-s2="${k}" aria-pressed="${season===k}">${({spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'})[k]}</button>`).join('')}</div><p class="note"><a href="#" id="back">← 돌아가기</a></p>`;
+  $('#card').querySelectorAll('.nxl button').forEach(b=>b.onclick=()=>seaShow(SRC.list[+b.dataset.i]));$('#card').querySelectorAll('[data-s2]').forEach(b=>b.onclick=()=>{season=b.dataset.s2;try{localStorage.setItem('deokso3d.season',season)}catch(e){}build();seaBuild()});$('#back').addEventListener('click',e=>{e.preventDefault();info()})}
+function seaShow(o){flyTo(o.x,o.y,260*(D.scale||1));$('#card').innerHTML=`<h2>${o.e} ${esc(o.name)}</h2><p><b>${SEMO[seaName()]} ${esc(o.why)}</b></p><p>집에서 직선 ${Math.round(o.km)}km · 차로 ${drv(o.km)} (어림)</p><p>${o.n?`✓ 다녀온 곳 · ${o.n}회`:'아직 안 가 본 곳'}</p><div class="nxb"><button id="seGo">3D로 보기 ▶</button><button id="seSt" style="background:#f4b400">📮 학습 카드</button></div><p class="note"><a href="#" id="back">← 추천 목록</a></p>`;
+  $('#seGo').onclick=()=>{try{sessionStorage.setItem('ft3dPreview','1')}catch(e){}location.hash=o.k+'-b'};$('#seSt').onclick=async()=>{await stOpen();stCard(ST.rows.find(r=>r.k===o.k))};$('#back').addEventListener('click',e=>{e.preventDefault();seaList()})}
 const t0=performance.now();let last=t0;
 function frame(now){
   requestAnimationFrame(frame);
@@ -1381,7 +1399,7 @@ function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;if(!reduce){for(const f of anims)f((now-t0)/1000,dt);for(const o of DYN)liftObj(o)}
   doHover();renderer.render(scene,cam);
   const w=view.clientWidth,h=view.clientHeight,v=new THREE.Vector3();
-  const _cd=D&&D.diorama?cam.position.distanceTo(ctl.target):0;foodPos(w,h,v,_cd||cam.position.distanceTo(ctl.target));{const S=FOOD.on;FOOD.on=true;const keep=FOOD.items;FOOD.items=NX.items;foodPos(w,h,v,_cd);FOOD.items=keep;FOOD.on=S}for(const l of labels){v.copy(l.v).project(cam);const vis=v.z<1&&!(_cd&&l.o.c&&/^s /.test(l.o.c)&&_cd>22000)&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.d.style.display=vis?'':'none';if(vis)l.d.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}
+  const _cd=D&&D.diorama?cam.position.distanceTo(ctl.target):0;foodPos(w,h,v,_cd||cam.position.distanceTo(ctl.target));{const S=FOOD.on;FOOD.on=true;const keep=FOOD.items;FOOD.items=NX.items.concat(SRC.items);foodPos(w,h,v,_cd);FOOD.items=keep;FOOD.on=S}for(const l of labels){v.copy(l.v).project(cam);const vis=v.z<1&&!(_cd&&l.o.c&&/^s /.test(l.o.c)&&_cd>22000)&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.d.style.display=vis?'':'none';if(vis)l.d.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}
 }
 document.querySelectorAll('.bar .seg:not(.rg) button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 document.querySelectorAll('.rg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.r!==region)loadRegion(b.dataset.r)}));
