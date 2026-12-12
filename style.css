@@ -1580,3 +1580,8 @@ body.tm-full-on { overflow: hidden; }
 .jr-vid video { display: block; width: 100%; max-height: 80vh; background: #000; }
 .jr-sheet.post .jr-vid video { height: 100%; max-height: none; object-fit: contain; }
 .jr-vid .vtag { position: absolute; left: 10px; top: 46px; font-size: calc(11px * var(--fz, 1)); font-weight: 700; color: #fff; background: rgba(0,0,0,.5); padding: 3px 8px; border-radius: 999px; pointer-events: none; }
+
+/* 12/12 3D 지도 핀 */
+.tm-3d{background:#ff7a1a;color:#fff;font:800 10px/14px 'Pretendard',sans-serif;text-align:center;border-radius:6px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+.tm-3d.big{background:#e4576e}
+.gl-3d{cursor:pointer}.gl-3dt{fill:#fff;font:800 10px sans-serif;pointer-events:none}

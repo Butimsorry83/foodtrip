@@ -2134,7 +2134,7 @@ function renderHome() {
     if (act === 'tone') { openTonePicker(); return; }
     if (act === 'theme') { LS.set('theme', isDark() ? 'light' : 'dark'); applyTheme(); renderHome(); return; }   // 홈에서 바로 다크/라이트 전환
     if (act === 'settings') showView('settings');
-    if (act === 'map3d') { location.href = 'map/#korea-b'; return; }   // 12/12 3D 지도 → 전국 디오라마부터
+    if (act === 'map3d') { location.href = 'map/'; return; }   // 12/12 3D 지도 → 덕소 우리 동네부터
     if (act === 'today') todayPick();
     if (act === 'planner') openPlanner();
     if (act === 'explore') { showView('explore'); fitToVisible(); }
@@ -3589,6 +3589,16 @@ function tmPhIcon(src, glyph, color, size = 38, cls = '') {
 }
 /* ---------------- 지구본 (D3 정사영 · 자동 회전 · 끌어서 돌리기 · 휠 확대) ---------------- */
 function loadD3() { if (window.d3?.geoOrthographic) return Promise.resolve(true); return new Promise(res => { const sc = document.createElement('script'); sc.src = 'vendor/d3geo.min.js?v=1'; sc.onload = () => res(!!window.d3?.geoOrthographic); sc.onerror = () => res(false); document.head.appendChild(sc); }); }
+
+/* 12/12 3D 지도 연결: 3D가 만들어진 곳을 국내·세계·지구본 지도에 「3D」 핀으로 — 누르면 그 3D 지도로 */
+async function sp3dList() { if (S.sp3d) return S.sp3d; try { S.sp3d = await (await fetch('map/spots_ll.json?v=' + Date.now())).json(); } catch { S.sp3d = []; } return S.sp3d; }
+const isKR3d = (la, lo) => la > 33 && la < 39 && lo > 124 && lo < 132;
+const REG3D = [['deokso', '덕소 우리 동네', 37.5815, 127.2131], ['godeok', '신라교역·고덕', 37.565, 127.161], ['seoul', '서울', 37.5665, 126.978], ['busan', '부산 송도', 35.076, 129.017], ['jebu', '제부도', 37.168, 126.62], ['namhae', '남해', 34.82, 127.95], ['jeju', '제주도', 33.36, 126.53]];
+async function add3DLayer(map, mode) { const L3 = await sp3dList(); if (S.tmMap !== map) return;
+  const go = k => { location.href = 'map/#' + k + '-b'; };
+  const icon = (big) => L.divIcon({ className: 'tm-3d' + (big ? ' big' : ''), iconSize: [26, 18], iconAnchor: [13, 9], html: '3D' });
+  const items = mode === 'world' ? [...L3.filter(([k, n, la, lo]) => !isKR3d(la, lo)), ['deokso', '한국 3D 지도 (덕소부터)', 37.58, 127.21]] : [...REG3D, ...L3.filter(([k, n, la, lo]) => isKR3d(la, lo))];
+  for (const [k, n, la, lo] of items) { const big = REG3D.some(r => r[0] === k) || mode === 'world'; L.marker([la, lo], { icon: icon(big), zIndexOffset: big ? 900 : 600 }).bindTooltip(`3D 지도 · ${esc(n)}`, { className: 'tm-tip' }).on('click', () => go(k)).addTo(map); } }
 async function drawGlobe(s, C, st) {
   const box = $('#tm-map'); if (!(await loadD3()) || !box) { if (box) box.innerHTML = '<div class="help">지구본을 불러오지 못했어요</div>'; return; }
   box.innerHTML = ''; box.classList.add('globe');
@@ -3633,6 +3643,8 @@ async function drawGlobe(s, C, st) {
     g.addEventListener('click', () => { const parts = String(h.address || h.name || '').split(',').map(x => x.trim()).filter(Boolean); let big = (h.country || 'KR') === 'KR' ? parts[0]?.split(' ')[0] : (parts.find(x => !/\d/.test(x)) || parts[0]); locTitle(CITY_EN[big] || big, [(h.country || 'KR') === 'KR' ? h.name : regionEn(h.country), livedYears(h)].filter(Boolean).join(' · '), fmtCoord(h)); });
     pins.push({ ll: [h.lng, h.lat], g }); });
   for (const c of viaSeen) if (AP[c]) { const g = mk('g', { class: 'gl-via' }, gP); mk('circle', { r: 3.5, fill: '#fff', stroke: C.done, 'stroke-width': 2 }, g); const t = mk('text', { y: -7, 'text-anchor': 'middle', class: 'gl-lbl' }, g); t.textContent = c; const tt = mk('title', {}, g); tt.textContent = `경유 · ${AP[c][0]} (${c})`; pins.push({ ll: [AP[c][2], AP[c][1]], g }); }   // 11/07 경유 공항 점
+  { const L3 = (S.sp3d || await sp3dList()).filter(([k, n, la, lo]) => !isKR3d(la, lo)).concat([['deokso', '한국 3D 지도', 36.2, 127.9]]);   /* 12/12 3D 지도 핀 */
+    for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -13, y: -9, width: 26, height: 18, rx: 6, fill: '#ff7a1a', stroke: '#fff', 'stroke-width': 2 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '3D 지도 · ' + n; g.addEventListener('click', () => { location.href = 'map/#' + k + '-b'; }); pins.push({ ll: [lo, la], g }); } }
   const gL = mk('g'), labels = [...s.done, ...s.plan, { cc: 'KR', state: 'home' }].map(o => { const GLP = { KR: [123.2, 34.2], VN: [106.2, 21.6], TH: [98.6, 16.4], JP: [140.5, 38], AU: [134, -25], US: [-98.5, 39.5] };   // 겹치지 않게 손본 이름 위치 (경도, 위도)
     const f = S.geoWorld.features.find(f => f.properties.cc === o.cc), c = GLP[o.cc] || (f ? d3.geoCentroid(f) : (OV_PIN[o.cc] ? [OV_PIN[o.cc][1], OV_PIN[o.cc][0] - 4] : null)); if (!c) return null;
     const g = mk('g', { class: 'gl-cl ' + (o.state || '') }, gL); const a = mk('text', { 'text-anchor': 'middle', class: 'ko' }, g); a.textContent = f ? f.properties.n : (G_COUNTRY_KO[o.cc] || o.cc); const b = mk('text', { 'text-anchor': 'middle', y: 13, class: 'en' }, g); b.textContent = regionEn(o.cc).toUpperCase(); return { c, g }; }).filter(Boolean);
@@ -3681,7 +3693,7 @@ async function drawTravelCard(mode) {
   const cs = getComputedStyle(document.body), v = n => cs.getPropertyValue(n).trim();
   const C = { done: v('--primary-2') || '#288d9d', plan: v('--accent') || '#ffbc00', wish: v('--cat-mine') || '#d6336c', land: isDark() ? '#1c2c33' : '#f4f7f8', line: v('--line-strong') || '#c9d3d8', home: v('--primary') || '#0e3a4b' };
   if (mode === 'globe') return drawGlobe(s, C);
-  const map = L.map('tm-map', { zoomControl: true, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, minZoom: 1, maxZoom: 14, scrollWheelZoom: true, worldCopyJump: false, center: mode === 'world' ? [22, 125] : [36, 127.8], zoom: mode === 'world' ? 2 : 6 }); S.tmMap = map;
+  const map = L.map('tm-map', { zoomControl: true, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, minZoom: 1, maxZoom: 14, scrollWheelZoom: true, worldCopyJump: false, center: mode === 'world' ? [22, 125] : [36, 127.8], zoom: mode === 'world' ? 2 : 6 }); S.tmMap = map; add3DLayer(map, mode);
   const tip = (l, t) => l.bindTooltip(t, { sticky: true, className: 'tm-tip' });
   const card = (src, title, sub, btns) => `<div class="tm-pop">${src ? `<div class="im" style="background-image:url('${src}')"></div>` : ''}<b>${esc(title)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="bt">${btns}</div></div>`;
   if (mode === 'world') {
