@@ -39,8 +39,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 }
 .brand { position: absolute; left: calc(40px + var(--hx, 0px)); top: 10px; display: flex; align-items: center; gap: 2px; background: none; border: 0; padding: 0; }
 .brand img.faces { width: 70px; } .brand img.word { width: 112px; }
-.topnav { position: absolute; left: calc(334px + var(--hx, 0px)); top: 25px; display: flex; gap: 34px; }
-.topnav button, .pc-nav .links button { position: relative; display: block; height: 31px; min-width: 58px; white-space: nowrap; background: none; border: 0; padding: 4px 0 0; font: 300 16px/100% var(--font-body); color: #fff; text-align: center; }
+.topnav { position: absolute; left: calc(334px + var(--hx, 0px)); top: 25px; display: flex; gap: 22px; }
+.topnav button, .pc-nav .links button { position: relative; display: block; height: 31px; min-width: 50px; white-space: nowrap; background: none; border: 0; padding: 4px 0 0; font: 300 16px/100% var(--font-body); color: #fff; text-align: center; }
 .topnav button.on, .pc-nav .links button.on { font: 400 16px/100% var(--font-nav); color: var(--accent); }
 .topnav button.on::after, .pc-nav .links button.on::after { content: ''; position: absolute; left: 50%; margin-left: -20px; top: 26px; width: 40px; height: 2px; background: var(--accent); }   /* 글자 가운데 */
 .search { position: absolute; left: calc(790px + var(--hx, 0px)); top: 20px; width: 290px; }
