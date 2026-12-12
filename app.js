@@ -3596,9 +3596,9 @@ const isKR3d = (la, lo) => la > 33 && la < 39 && lo > 124 && lo < 132;
 const REG3D = [['deokso', '덕소 우리 동네', 37.5815, 127.2131], ['godeok', '신라교역·고덕', 37.565, 127.161], ['seoul', '서울', 37.5665, 126.978], ['busan', '부산 송도', 35.076, 129.017], ['jebu', '제부도', 37.168, 126.62], ['namhae', '남해', 34.82, 127.95], ['jeju', '제주도', 33.36, 126.53]];
 async function add3DLayer(map, mode) { const L3 = await sp3dList(); if (S.tmMap !== map) return;
   const go = k => { location.href = 'map/#' + k + '-b'; };
-  const icon = (big) => L.divIcon({ className: 'tm-3d' + (big ? ' big' : ''), iconSize: [26, 18], iconAnchor: [13, 9], html: '3D' });
+  const icon = (big) => L.divIcon({ className: 'tm-3d' + (big ? ' big' : ''), iconSize: big ? [22, 14] : [18, 12], iconAnchor: mode === 'world' ? [-12, 30] : big ? [11, 7] : [9, 6], html: '3D' });   /* 12/12 연하게·작게 — 글 가리지 않게 */
   const items = mode === 'world' ? [...L3.filter(([k, n, la, lo]) => !isKR3d(la, lo)), ['deokso', '한국 3D 지도 (덕소부터)', 37.58, 127.21]] : [...REG3D, ...L3.filter(([k, n, la, lo]) => isKR3d(la, lo))];
-  for (const [k, n, la, lo] of items) { const big = REG3D.some(r => r[0] === k) || mode === 'world'; L.marker([la, lo], { icon: icon(big), zIndexOffset: big ? 900 : 600 }).bindTooltip(`3D 지도 · ${esc(n)}`, { className: 'tm-tip' }).on('click', () => go(k)).addTo(map); } }
+  for (const [k, n, la, lo] of items) { const big = REG3D.some(r => r[0] === k) || mode === 'world'; L.marker([la, lo], { icon: icon(big), zIndexOffset: mode === 'world' ? 1500 : big ? -300 : -600 }).bindTooltip(`3D 지도 · ${esc(n)}`, { className: 'tm-tip' }).on('click', () => go(k)).addTo(map); } }
 async function drawGlobe(s, C, st) {
   const box = $('#tm-map'); if (!(await loadD3()) || !box) { if (box) box.innerHTML = '<div class="help">지구본을 불러오지 못했어요</div>'; return; }
   box.innerHTML = ''; box.classList.add('globe');
@@ -3644,7 +3644,7 @@ async function drawGlobe(s, C, st) {
     pins.push({ ll: [h.lng, h.lat], g }); });
   for (const c of viaSeen) if (AP[c]) { const g = mk('g', { class: 'gl-via' }, gP); mk('circle', { r: 3.5, fill: '#fff', stroke: C.done, 'stroke-width': 2 }, g); const t = mk('text', { y: -7, 'text-anchor': 'middle', class: 'gl-lbl' }, g); t.textContent = c; const tt = mk('title', {}, g); tt.textContent = `경유 · ${AP[c][0]} (${c})`; pins.push({ ll: [AP[c][2], AP[c][1]], g }); }   // 11/07 경유 공항 점
   { const L3 = (S.sp3d || await sp3dList()).filter(([k, n, la, lo]) => !isKR3d(la, lo)).concat([['deokso', '한국 3D 지도', 36.2, 127.9]]);   /* 12/12 3D 지도 핀 */
-    for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -13, y: -9, width: 26, height: 18, rx: 6, fill: '#ff7a1a', stroke: '#fff', 'stroke-width': 2 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '3D 지도 · ' + n; g.addEventListener('click', () => { location.href = 'map/#' + k + '-b'; }); pins.push({ ll: [lo, la], g }); } }
+    for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -11, y: -7, width: 22, height: 14, rx: 5, fill: '#fff', 'fill-opacity': .78, stroke: '#e4576e', 'stroke-opacity': .6, 'stroke-width': 1 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '3D 지도 · ' + n; g.addEventListener('click', () => { location.href = 'map/#' + k + '-b'; }); pins.push({ ll: [lo, la], g }); } }
   const gL = mk('g'), labels = [...s.done, ...s.plan, { cc: 'KR', state: 'home' }].map(o => { const GLP = { KR: [123.2, 34.2], VN: [106.2, 21.6], TH: [98.6, 16.4], JP: [140.5, 38], AU: [134, -25], US: [-98.5, 39.5] };   // 겹치지 않게 손본 이름 위치 (경도, 위도)
     const f = S.geoWorld.features.find(f => f.properties.cc === o.cc), c = GLP[o.cc] || (f ? d3.geoCentroid(f) : (OV_PIN[o.cc] ? [OV_PIN[o.cc][1], OV_PIN[o.cc][0] - 4] : null)); if (!c) return null;
     const g = mk('g', { class: 'gl-cl ' + (o.state || '') }, gL); const a = mk('text', { 'text-anchor': 'middle', class: 'ko' }, g); a.textContent = f ? f.properties.n : (G_COUNTRY_KO[o.cc] || o.cc); const b = mk('text', { 'text-anchor': 'middle', y: 13, class: 'en' }, g); b.textContent = regionEn(o.cc).toUpperCase(); return { c, g }; }).filter(Boolean);
@@ -3667,7 +3667,7 @@ async function drawGlobe(s, C, st) {
   const loop = now => { if (!document.body.contains(svg)) return; const dt = now - last; last = now;
     if (!drag && !REDUCE() && now > idleAt) rot[0] += dt * .006;   // 천천히 자동 회전
     render(now); requestAnimationFrame(loop); };
-  svg.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, r: rot.slice() }; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, r: rot.slice() }; if (!e.target.closest('.gl-pin')) svg.setPointerCapture(e.pointerId); });   /* 12/12 핀 위에선 캡처 안 함 → 핀 클릭 살림 */
   svg.addEventListener('pointermove', e => { if (!drag) return; const k = 75 / scale; rot = [drag.r[0] + (e.clientX - drag.x) * k * 2, Math.max(-75, Math.min(75, drag.r[1] - (e.clientY - drag.y) * k * 2))]; });
   const up = () => { drag = null; idleAt = performance.now() + 2500; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   svg.addEventListener('wheel', e => { e.preventDefault(); scale = Math.max(R0 * .7, Math.min(R0 * 4, scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); idleAt = performance.now() + 2500; }, { passive: false });
@@ -3693,7 +3693,7 @@ async function drawTravelCard(mode) {
   const cs = getComputedStyle(document.body), v = n => cs.getPropertyValue(n).trim();
   const C = { done: v('--primary-2') || '#288d9d', plan: v('--accent') || '#ffbc00', wish: v('--cat-mine') || '#d6336c', land: isDark() ? '#1c2c33' : '#f4f7f8', line: v('--line-strong') || '#c9d3d8', home: v('--primary') || '#0e3a4b' };
   if (mode === 'globe') return drawGlobe(s, C);
-  const map = L.map('tm-map', { zoomControl: true, attributionControl: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, minZoom: 1, maxZoom: 14, scrollWheelZoom: true, worldCopyJump: false, center: mode === 'world' ? [22, 125] : [36, 127.8], zoom: mode === 'world' ? 2 : 6 }); S.tmMap = map; add3DLayer(map, mode);
+  const map = L.map('tm-map', { zoomControl: true, attributionControl: false, keyboard: false,   /* 12/12 누를 때 지도 포커스로 화면이 밀려 핀 클릭이 빗나가던 문제 */ zoomSnap: 0.25, wheelPxPerZoomLevel: 90, minZoom: 1, maxZoom: 14, scrollWheelZoom: true, worldCopyJump: false, center: mode === 'world' ? [22, 125] : [36, 127.8], zoom: mode === 'world' ? 2 : 6 }); S.tmMap = map; add3DLayer(map, mode);
   const tip = (l, t) => l.bindTooltip(t, { sticky: true, className: 'tm-tip' });
   const card = (src, title, sub, btns) => `<div class="tm-pop">${src ? `<div class="im" style="background-image:url('${src}')"></div>` : ''}<b>${esc(title)}</b>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="bt">${btns}</div></div>`;
   if (mode === 'world') {
