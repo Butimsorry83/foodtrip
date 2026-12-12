@@ -33,6 +33,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",sy
 .tool{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:inherit;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
 .tool[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #view{position:fixed;inset:0}
+#pcBtn{position:fixed;right:14px;bottom:126px;z-index:29;background:#fff;color:#3d5a80;border:2px solid #3d5a80;border-radius:24px;padding:10px 16px;font:700 14px 'Gothic A1',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
+body.kor #pcBtn{bottom:230px}body.tlon #pcBtn{display:none}
+#pc{position:fixed;inset:0;z-index:41;background:rgba(20,28,34,.55);display:flex;align-items:center;justify-content:center;font-family:'Gothic A1',sans-serif}
+#pc .pn{width:min(860px,96vw);max-height:94vh;overflow:auto;background:#fffaf0;border-radius:18px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#pc .hd{display:flex;align-items:center;gap:8px}#pc h2{margin:0;font-size:19px}#pc .x{margin-left:auto;border:0;background:#efe6d3;border-radius:10px;padding:6px 12px;font:700 14px 'Gothic A1',sans-serif;cursor:pointer}
+#pc canvas{width:100%;height:auto;display:block;margin:10px 0;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.2)}#pc.pt canvas{width:auto;max-width:100%;max-height:60vh;margin:10px auto}
+#pc .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#pc textarea{width:100%;box-sizing:border-box;border:1px solid #e2d6bd;border-radius:10px;padding:8px;font:500 15px 'Gothic A1',sans-serif;resize:vertical;min-height:54px}
+#pc input{border:1px solid #e2d6bd;border-radius:10px;padding:7px;font:500 14px 'Gothic A1',sans-serif}
+#pc .row button{border:0;border-radius:10px;padding:9px 14px;font:700 14px 'Gothic A1',sans-serif;cursor:pointer;background:#efe6d3}#pc .row .pr{background:#3d5a80;color:#fff}#pc .row button[aria-pressed=true]{background:#f4b400;color:#fff}
+@media(max-width:600px){#pcBtn{bottom:auto;top:356px;right:10px;padding:8px 12px;font-size:13px}body.kor #pcBtn{top:444px}}
+
 #seaBtn{position:fixed;right:14px;bottom:178px;z-index:29;background:#fff;color:#c2571a;border:2px solid #ff9f43;border-radius:24px;padding:10px 16px;font:700 14px 'Gothic A1',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
 #seaBtn[aria-pressed=true]{background:#ff9f43;color:#fff}body.tlon #seaBtn{display:none}.fd.se{background:#ff9f43;color:#fff}.fd.se.gone{background:#fff;color:#c2571a;border-color:#ff9f43}
 @media(max-width:600px){#seaBtn{bottom:auto;top:400px;right:10px;padding:8px 12px;font-size:13px}}
@@ -1251,7 +1262,7 @@ const SPOTLIST=/*SPOTS*/[["anseong", "안성팜랜드", 9, "p0098"], ["childpark
   const g2=document.createElement('optgroup');g2.label='국내 휴양지';$('#spot').appendChild(g2);for(const[k,n,sub]of RESLIST){REG[k]=['spot_'+k+'.json',`국내 휴양지 · ${n}${sub?' · '+sub:''}`];const o=document.createElement('option');o.value=k;o.textContent=n;g2.appendChild(o)}}
 const hashOf=()=>region==='deokso'?'#'+mode:'#'+region+'-'+mode;
 async function loadRegion(r,m){region=r;{const sp=SPOTLIST.find(x=>x[0]===r),tl=document.getElementById('tripLink');if(tl){if(sp&&sp[3]){tl.href='../#p-'+sp[3];tl.style.display=''}else tl.style.display='none'}}$('#sub').textContent=REG[r][1];document.querySelectorAll('.rg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('#spot').value=$('#spot').querySelector(`option[value="${r}"]`)?r:'';
-  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode);if(!D.diorama&&$('#tl'))tlClose();tlUI();orbStop();let pv=false;try{pv=sessionStorage.getItem('ft3dPreview');sessionStorage.removeItem('ft3dPreview')}catch(e){}if(pv)FOOD.on=true;foodBuild();nxBuild();stUI();seaBuild();if(pv){try{const ll=JSON.parse(pv);if(Array.isArray(ll)&&D.proj){const[LA,LO,KX,KY]=D.proj,x=(ll[1]-LO)*KX,y=(ll[0]-LA)*KY,[X0,X1,Y0,Y1]=D.box;if(x>X0&&x<X1&&y>Y0&&y<Y1&&!D.diorama)flyTo(x,y,Math.max(700,320*(D.scale||1),(X1-X0)/10))}}catch(e){}orbStart()}}
+  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode);if(!D.diorama&&$('#tl'))tlClose();tlUI();orbStop();let pv=false;try{pv=sessionStorage.getItem('ft3dPreview');sessionStorage.removeItem('ft3dPreview')}catch(e){}if(pv)FOOD.on=true;foodBuild();nxBuild();stUI();seaBuild();pcUI();if(pv){try{const ll=JSON.parse(pv);if(Array.isArray(ll)&&D.proj){const[LA,LO,KX,KY]=D.proj,x=(ll[1]-LO)*KX,y=(ll[0]-LA)*KY,[X0,X1,Y0,Y1]=D.box;if(x>X0&&x<X1&&y>Y0&&y<Y1&&!D.diorama)flyTo(x,y,Math.max(700,320*(D.scale||1),(X1-X0)/10))}}catch(e){}orbStart()}}
 function setMode(m){mode=m;document.querySelectorAll('.bar .seg:not(.rg) button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(location.hash!==hashOf())history.replaceState(null,'',hashOf());tip.style.display='none';build();info()}
 
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-900,1400,700);sun.castShadow=true;
@@ -1364,7 +1375,7 @@ function stUI(){let b=$('#stBtn');if(!b){b=document.createElement('button');b.id
 async function stOpen(){if(!await stRows())return;let m=$('#st');if(!m){m=document.createElement('div');m.id='st';m.addEventListener('click',e=>{if(e.target===m)stClose()});document.body.appendChild(m)}stGrid()}
 async function stRows(){if(!ST.d){try{ST.d=await fetch('stamps.json').then(r=>r.json())}catch(e){return false}}const P=await dbPlaces(),ix=await nxIdx(),byId={};for(const p of P)byId[p.id]=p;
   const pids={},nm={};for(const x of SPOTLIST){nm[x[0]]=x[1];if(x[3])(pids[x[0]]=pids[x[0]]||[]).push(x[3])}for(const x of RESLIST)nm[x[0]]=x[1];for(const id in ix){const k=String(ix[id]).split('-')[0];if(ST.d.s[k])(pids[k]=pids[k]||[]).push(id)}
-  ST.rows=Object.entries(ST.d.s).map(([k,[g,e,sp,sc]])=>{let n=0,first='';for(const id of new Set(pids[k]||[])){const p=byId[id];if(!p)continue;const ds=(p.visitLog||[]).map(v=>v.date).filter(Boolean).sort();n+=Math.max(ds.length,p.visits||0);if(ds[0]&&(!first||ds[0]<first))first=ds[0]}return{k,g,e,sp,sc,n,first,name:nm[k]||k}});return true}
+  ST.rows=Object.entries(ST.d.s).map(([k,[g,e,sp,sc]])=>{let n=0,first='',last='',memo='';for(const id of new Set(pids[k]||[])){const p=byId[id];if(!p)continue;const ds=(p.visitLog||[]).map(v=>v.date).filter(Boolean).sort();n+=Math.max(ds.length,p.visits||0);if(ds[0]&&(!first||ds[0]<first))first=ds[0];for(const v of p.visitLog||[])if(v.date&&(!last||v.date>last)){last=v.date;memo=v.memo||''}}return{k,g,e,sp,sc,n,first,last,memo,name:nm[k]||k}});return true}
 function stClose(){const m=$('#st');if(m)m.remove()}
 function stGrid(){const m=$('#st'),R=ST.rows,got=R.filter(r=>r.n>0).length,G=ST.d.groups,L=ST.g?R.filter(r=>r.g===ST.g):R;
   m.innerHTML=`<div class="pn" role="dialog" aria-label="스탬프 도감"><div class="hd"><h2>📮 우리 가족 스탬프 도감</h2><b style="color:#e4576e">${got} / ${R.length}</b><button class="x" aria-label="닫기">✕</button></div><div class="bar2"><i style="width:${got/R.length*100}%"></i></div>
@@ -1390,6 +1401,40 @@ function seaList(){const sn=seaName(),nw=SRC.list.filter(o=>!o.n).length;$('#car
   $('#card').querySelectorAll('.nxl button').forEach(b=>b.onclick=()=>seaShow(SRC.list[+b.dataset.i]));$('#card').querySelectorAll('[data-s2]').forEach(b=>b.onclick=()=>{season=b.dataset.s2;try{localStorage.setItem('deokso3d.season',season)}catch(e){}build();seaBuild()});$('#back').addEventListener('click',e=>{e.preventDefault();info()})}
 function seaShow(o){flyTo(o.x,o.y,260*(D.scale||1));$('#card').innerHTML=`<h2>${o.e} ${esc(o.name)}</h2><p><b>${SEMO[seaName()]} ${esc(o.why)}</b></p><p>집에서 직선 ${Math.round(o.km)}km · 차로 ${drv(o.km)} (어림)</p><p>${o.n?`✓ 다녀온 곳 · ${o.n}회`:'아직 안 가 본 곳'}</p><div class="nxb"><button id="seGo">3D로 보기 ▶</button><button id="seSt" style="background:#f4b400">📮 학습 카드</button></div><p class="note"><a href="#" id="back">← 추천 목록</a></p>`;
   $('#seGo').onclick=()=>{try{sessionStorage.setItem('ft3dPreview','1')}catch(e){}location.hash=o.k+'-b'};$('#seSt').onclick=async()=>{await stOpen();stCard(ST.rows.find(r=>r.k===o.k))};$('#back').addEventListener('click',e=>{e.preventDefault();seaList()})}
+
+// ⑨ 엽서: 지금 보이는 3D 장면 + 스탬프 우표 + 문구 → PNG 저장·공유
+const PC={lay:'l',img:null,place:'',emo:'📍',date:'',msg:''};
+function pcUI(){let b=$('#pcBtn');if(!b){b=document.createElement('button');b.id='pcBtn';b.textContent='✉️ 엽서 만들기';b.onclick=pcOpen;document.body.appendChild(b)}}
+const pcToday=()=>{const d=new Date();return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`};
+async function pcOpen(){const pr0=renderer.getPixelRatio();let src;try{renderer.setPixelRatio(Math.max(pr0,2));resize();renderer.render(scene,cam);src=renderer.domElement.toDataURL('image/jpeg',.92)}finally{renderer.setPixelRatio(pr0);resize()}await stRows();const r=ST.rows&&ST.rows.find(q=>q.k===region);
+  const sp=SPOTLIST.find(x=>x[0]===region)||RESLIST.find(x=>x[0]===region);PC.place=r?r.name:sp?sp[1]:(D.region||'우리 동네');PC.emo=r?r.e:D.diorama?'🗺️':'📍';
+  PC.date=r&&r.last?r.last.replace(/-/g,'.'):pcToday();PC.msg=r&&r.memo?r.memo:(D.diorama?'우리 가족 여행 지도':'');
+  PC.img=await new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.src=src});
+  let m=$('#pc');if(!m){m=document.createElement('div');m.id='pc';m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.body.appendChild(m)}
+  m.innerHTML=`<div class="pn" role="dialog" aria-label="엽서 만들기"><div class="hd"><h2>✉️ 엽서 만들기</h2><button class="x" aria-label="닫기">✕</button></div><canvas></canvas>
+  <div class="row" style="margin-bottom:8px"><button data-l="l">가로 사진엽서</button><button data-l="p">세로 폰 화면</button><input type="text" data-f="date" value="${esc(PC.date)}" aria-label="날짜" style="width:110px"><input type="text" data-f="place" value="${esc(PC.place)}" aria-label="장소" style="flex:1;min-width:120px"></div>
+  <textarea data-f="msg" maxlength="80" placeholder="엽서에 쓸 말 (예: 하준이랑 첫 눈썰매!)">${esc(PC.msg)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="pr" data-a="save">사진으로 저장</button><button class="pr" data-a="share" style="background:#2a9d8f">공유하기</button><span style="font-size:12px;color:#56606a">지도에서 각도를 맞춘 뒤 다시 열면 그 장면으로 만들어져요</span></div></div>`;
+  m.querySelector('.x').onclick=()=>m.remove();m.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{PC.lay=b.dataset.l;pcDraw()});
+  m.querySelectorAll('[data-f]').forEach(el=>el.oninput=()=>{PC[el.dataset.f]=el.value;pcDraw()});
+  m.querySelector('[data-a=save]').onclick=()=>{const c=m.querySelector('canvas'),a=document.createElement('a');a.download=`${pcToday()}_엽서_${PC.place.replace(/[^0-9A-Za-z가-힣 ._-]/g,'').trim()||'3D지도'}.png`;a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove()};
+  m.querySelector('[data-a=share]').onclick=()=>{const c=m.querySelector('canvas');c.toBlob(async bl=>{const f=new File([bl],`${pcToday()}_엽서.png`,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:PC.place+' 엽서'});else m.querySelector('[data-a=save]').click()}catch(e){}},'image/png')};
+  pcDraw()}
+function pcWrap(g,t,maxW){const out=[];let line='';for(const ch of t){if(g.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
+function pcStamp(g,x,y,R){g.save();g.translate(x,y);g.rotate(-.12);g.fillStyle='#fff';g.beginPath();const n=28;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=(i+.5)/n*Math.PI*2;g.lineTo(Math.cos(a)*R,Math.sin(a)*R);g.lineTo(Math.cos(b)*R*.93,Math.sin(b)*R*.93)}g.closePath();g.fill();
+  g.strokeStyle='#e4576e';g.lineWidth=R*.07;g.beginPath();g.arc(0,0,R*.78,0,Math.PI*2);g.stroke();g.font=`${R*.8}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(PC.emo,0,R*.02);g.restore()}
+function pcCover(g,im,x,y,w,h){const s=Math.max(w/im.width,h/im.height),sw=w/s,sh=h/s;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h)}
+function pcDraw(){const m=$('#pc');if(!m||!PC.img)return;m.classList.toggle('pt',PC.lay==='p');m.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===PC.lay));const c=m.querySelector('canvas'),L=PC.lay==='l',W=L?1600:1080,H=L?1060:1920;c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#fffaf0';g.fillRect(0,0,W,H);const F='"Gothic A1","Noto Sans KR",sans-serif';
+  if(L){const pw=1000;g.save();g.translate(60,60);g.rotate(-.012);g.fillStyle='#fff';g.fillRect(-14,-14,pw+28,940+28);pcCover(g,PC.img,0,0,pw,940);g.restore();
+    g.strokeStyle='#d8cdb6';g.lineWidth=3;g.beginPath();g.moveTo(1110,80);g.lineTo(1110,980);g.stroke();pcStamp(g,1440,210,120);
+    g.fillStyle='#1b2329';g.font=`700 58px ${F}`;g.textAlign='left';pcWrap(g,PC.place,420).slice(0,2).forEach((t,i)=>g.fillText(t,1150,440+i*66));g.font=`600 32px ${F}`;g.fillStyle='#e4576e';g.fillText(PC.date,1150,560);
+    g.fillStyle='#3d4650';g.font=`500 38px ${F}`;g.strokeStyle='#e7dcc6';g.lineWidth=2;const ls=pcWrap(g,PC.msg||'',420).slice(0,4);for(let i=0;i<4;i++){const y=660+i*72;g.beginPath();g.moveTo(1150,y+14);g.lineTo(1560,y+14);g.stroke();if(ls[i])g.fillText(ls[i],1155,y)}
+    g.fillStyle='#9aa1a8';g.font=`500 24px ${F}`;g.fillText('준준 TRIP · 덕소 3D 지도',1150,1000)}
+  else{g.save();g.translate(60,70);g.rotate(-.015);g.fillStyle='#fff';g.fillRect(-16,-16,960+32,1180+32);pcCover(g,PC.img,0,0,960,1180);g.restore();pcStamp(g,880,1380,120);
+    g.textAlign='left';g.fillStyle='#1b2329';g.font=`700 72px ${F}`;pcWrap(g,PC.place,700).slice(0,2).forEach((t,i)=>g.fillText(t,70,1390+i*80));g.font=`600 40px ${F}`;g.fillStyle='#e4576e';g.fillText(PC.date,70,1570);
+    g.fillStyle='#3d4650';g.font=`500 46px ${F}`;g.strokeStyle='#e7dcc6';g.lineWidth=2;const ls=pcWrap(g,PC.msg||'',940).slice(0,3);for(let i=0;i<3;i++){const y=1660+i*76;g.beginPath();g.moveTo(70,y+16);g.lineTo(1010,y+16);g.stroke();if(ls[i])g.fillText(ls[i],74,y)}
+    g.fillStyle='#9aa1a8';g.font=`500 30px ${F}`;g.fillText('준준 TRIP · 덕소 3D 지도',70,1880)}}
 const t0=performance.now();let last=t0;
 function frame(now){
   requestAnimationFrame(frame);
