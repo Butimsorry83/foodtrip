@@ -687,7 +687,7 @@ function openDetail(id) {
         <div class="wide btns rw" style="margin:0"><button class="primary" data-act="nsave">평점 저장</button><a class="mini g" href="${L_.google}" target="_blank" rel="noopener" style="padding:7px 11px">구글에서 확인</a><a class="mini n" href="${L_.naver}" target="_blank" rel="noopener" style="padding:7px 11px">네이버에서 확인</a></div>
       </div>
       <div class="sec">정보</div><dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0">${(window.IDX3D||{})[p.id] ? `<a class="g" href="map/#${(window.IDX3D||{})[p.id]}" style="background:#1f7a6b;color:#fff">3D 지도</a>` : ''}<a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
+      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0">${(window.IDX3D||{})[p.id] ? `<a class="g" href="map/#${(window.IDX3D||{})[p.id]}" data-m3="${(window.IDX3D||{})[p.id]}" style="background:#1f7a6b;color:#fff">3D 지도</a>` : ''}<a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
       <div class="sec">관리</div><div class="btns" style="margin:0"><button class="rw" data-act="geocode">좌표 찾기</button><button class="rw" data-act="edit">수정</button><button class="rw danger" data-act="del">삭제</button></div>
     </details>
     </div>
@@ -2134,7 +2134,7 @@ function renderHome() {
     if (act === 'tone') { openTonePicker(); return; }
     if (act === 'theme') { LS.set('theme', isDark() ? 'light' : 'dark'); applyTheme(); renderHome(); return; }   // 홈에서 바로 다크/라이트 전환
     if (act === 'settings') showView('settings');
-    if (act === 'map3d') { location.href = 'map/'; return; }   // 12/12 3D 지도 → 덕소 우리 동네부터
+    if (act === 'map3d') { open3D('b'); return; }   // 12/12 3D 지도 → 덕소 우리 동네부터
     if (act === 'today') todayPick();
     if (act === 'planner') openPlanner();
     if (act === 'explore') { showView('explore'); fitToVisible(); }
@@ -3595,7 +3595,7 @@ async function sp3dList() { if (S.sp3d) return S.sp3d; try { S.sp3d = await (awa
 const isKR3d = (la, lo) => la > 33 && la < 39 && lo > 124 && lo < 132;
 const REG3D = [['deokso', '덕소 우리 동네', 37.5815, 127.2131], ['godeok', '신라교역·고덕', 37.565, 127.161], ['seoul', '서울', 37.5665, 126.978], ['busan', '부산 송도', 35.076, 129.017], ['jebu', '제부도', 37.168, 126.62], ['namhae', '남해', 34.82, 127.95], ['jeju', '제주도', 33.36, 126.53]];
 async function add3DLayer(map, mode) { const L3 = await sp3dList(); if (S.tmMap !== map) return;
-  const go = k => { location.href = 'map/#' + k + '-b'; };
+  const go = k => { open3D(k + '-b'); };
   const icon = (big) => L.divIcon({ className: 'tm-3d' + (big ? ' big' : ''), iconSize: big ? [22, 14] : [18, 12], iconAnchor: mode === 'world' ? [-12, 30] : big ? [11, 7] : [9, 6], html: '3D' });   /* 12/12 연하게·작게 — 글 가리지 않게 */
   const items = mode === 'world' ? [...L3.filter(([k, n, la, lo]) => !isKR3d(la, lo)), ['deokso', '한국 3D 지도 (덕소부터)', 37.58, 127.21]] : [...REG3D, ...L3.filter(([k, n, la, lo]) => isKR3d(la, lo))];
   for (const [k, n, la, lo] of items) { const big = REG3D.some(r => r[0] === k) || mode === 'world'; L.marker([la, lo], { icon: icon(big), zIndexOffset: mode === 'world' ? 1500 : big ? -300 : -600 }).bindTooltip(`3D 지도 · ${esc(n)}`, { className: 'tm-tip' }).on('click', () => go(k)).addTo(map); } }
@@ -3644,7 +3644,7 @@ async function drawGlobe(s, C, st) {
     pins.push({ ll: [h.lng, h.lat], g }); });
   for (const c of viaSeen) if (AP[c]) { const g = mk('g', { class: 'gl-via' }, gP); mk('circle', { r: 3.5, fill: '#fff', stroke: C.done, 'stroke-width': 2 }, g); const t = mk('text', { y: -7, 'text-anchor': 'middle', class: 'gl-lbl' }, g); t.textContent = c; const tt = mk('title', {}, g); tt.textContent = `경유 · ${AP[c][0]} (${c})`; pins.push({ ll: [AP[c][2], AP[c][1]], g }); }   // 11/07 경유 공항 점
   { const L3 = (S.sp3d || await sp3dList()).filter(([k, n, la, lo]) => !isKR3d(la, lo)).concat([['deokso', '한국 3D 지도', 36.2, 127.9]]);   /* 12/12 3D 지도 핀 */
-    for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -11, y: -7, width: 22, height: 14, rx: 5, fill: '#fff', 'fill-opacity': .78, stroke: '#e4576e', 'stroke-opacity': .6, 'stroke-width': 1 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '3D 지도 · ' + n; g.addEventListener('click', () => { location.href = 'map/#' + k + '-b'; }); pins.push({ ll: [lo, la], g }); } }
+    for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -11, y: -7, width: 22, height: 14, rx: 5, fill: '#fff', 'fill-opacity': .78, stroke: '#e4576e', 'stroke-opacity': .6, 'stroke-width': 1 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '3D 지도 · ' + n; g.addEventListener('click', () => { open3D(k + '-b'); }); pins.push({ ll: [lo, la], g }); } }
   const gL = mk('g'), labels = [...s.done, ...s.plan, { cc: 'KR', state: 'home' }].map(o => { const GLP = { KR: [123.2, 34.2], VN: [106.2, 21.6], TH: [98.6, 16.4], JP: [140.5, 38], AU: [134, -25], US: [-98.5, 39.5] };   // 겹치지 않게 손본 이름 위치 (경도, 위도)
     const f = S.geoWorld.features.find(f => f.properties.cc === o.cc), c = GLP[o.cc] || (f ? d3.geoCentroid(f) : (OV_PIN[o.cc] ? [OV_PIN[o.cc][1], OV_PIN[o.cc][0] - 4] : null)); if (!c) return null;
     const g = mk('g', { class: 'gl-cl ' + (o.state || '') }, gL); const a = mk('text', { 'text-anchor': 'middle', class: 'ko' }, g); a.textContent = f ? f.properties.n : (G_COUNTRY_KO[o.cc] || o.cc); const b = mk('text', { 'text-anchor': 'middle', y: 13, class: 'en' }, g); b.textContent = regionEn(o.cc).toUpperCase(); return { c, g }; }).filter(Boolean);
@@ -4669,12 +4669,24 @@ function navTo(v) {
   if (v === 'trips') S.trip = null;
   showView(v); window.scrollTo?.(0, 0); document.querySelector({ trips: '#view-trips', journal: '#view-journal', food: '#view-food', settings: '#view-settings', home: '#view-home' }[v] || '#main')?.scrollTo?.(0, 0);
 }
+/* 12/12 3D 지도는 앱 안 탭(iframe)으로 — 메뉴 그대로 두고 다른 탭으로 바로 이동 */
+function map3dLoad(hash) {
+  const f = $('#map3d-frame'); if (!f) return;
+  if (hash != null) S.m3h = hash;
+  const h = S.m3h || 'b';
+  if (!f.src) { f.src = 'map/index.html?embed=1#' + h; return; }
+  try { if (hash != null && f.contentWindow.location.hash !== '#' + h) f.contentWindow.location.hash = h; } catch (e) { f.src = 'map/index.html?embed=1#' + h; }
+}
+function open3D(hash) { map3dLoad(hash || 'b'); navTo('map3d'); }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-m3]'); if (a) { e.preventDefault(); if (typeof closeSheet === 'function' && !$('#sheet').hidden) closeSheet(); open3D(a.dataset.m3); } });
+window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'open' && d.id) { location.hash = 'p-' + d.id; } });
 function showView(v) {
   const sheetState = v === 'map' ? 'peek' : v === 'list' ? '' : null;
   if (v === 'map' || v === 'list') v = 'explore';
   S.view = v; S.returnTo = null;
   $$('#tabs button, #mobile-nav button, #set-btn').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  const pages = { home: '#view-home', explore: '#main', trips: '#view-trips', journal: '#view-journal', food: '#view-food', settings: '#view-settings' };
+  const pages = { home: '#view-home', explore: '#main', trips: '#view-trips', journal: '#view-journal', food: '#view-food', settings: '#view-settings', map3d: '#view-map3d' };
+  if (v === 'map3d') map3dLoad();   /* 12/12 3D 지도 탭 */
   for (const [k, sel] of Object.entries(pages)) $(sel).classList.toggle('on', k === v);
   document.body.classList.toggle('at-home', v === 'home'); document.body.classList.toggle('at-explore', v === 'explore'); document.body.classList.toggle('at-trips', v === 'trips'); document.body.classList.toggle('at-settings', v === 'settings'); document.body.classList.toggle('at-journal', v === 'journal'); document.body.classList.toggle('at-food', v === 'food');
   if (v === 'explore') { setTimeout(() => map.invalidateSize(), 60); if (sheetState != null && $('#panel').setSheet) $('#panel').setSheet(sheetState); }
