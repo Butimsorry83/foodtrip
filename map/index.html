@@ -33,6 +33,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",sy
 .tool{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:inherit;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
 .tool[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #view{position:fixed;inset:0}
+#foodBtn{position:fixed;right:14px;bottom:22px;z-index:29;background:#fff;color:#e4576e;border:2px solid #e4576e;border-radius:24px;padding:10px 16px;font:700 14px 'Gothic A1',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
+#foodBtn[aria-pressed=true]{background:#e4576e;color:#fff}
+#food{position:fixed;inset:0;pointer-events:none;z-index:3}
+.fd{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;font:700 12px 'Gothic A1',sans-serif;padding:3px 8px;border-radius:12px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25);border:2px solid #fff}
+.fd.v{background:#e4576e;color:#fff}.fd.w{background:#ffd23f;color:#5a4300}.fd.n{background:#fff;color:#56606a;border-color:#e4576e}
+.fd.dot{padding:0;width:12px;height:12px;font-size:0}
+body.tlon #foodBtn{display:none}
+@media(max-width:600px){#foodBtn{bottom:auto;top:268px;right:10px;padding:8px 12px;font-size:13px}}
+
 #tlBtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;background:#ff7a1a;color:#fff;border:0;border-radius:26px;padding:12px 24px;font:700 15px 'Gothic A1',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;white-space:nowrap}
 #tl{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;width:min(600px,96vw);background:rgba(255,255,255,.97);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px;font-family:'Gothic A1',sans-serif;color:#1b2329}
 #tl .row{display:flex;gap:12px;align-items:center}
@@ -1175,7 +1184,7 @@ function setLabels(L){
 const fmt=m=>m>=1000?(m/1000).toFixed(2)+'km':Math.round(m)+'m';
 function showPlace(p){
   const d=Math.hypot(p.x-D.home[0],p.y-D.home[1]);
-  $('#card').innerHTML=`<h2>${esc(p.n)}</h2><p>${esc(p.t==='spot'?'휴양지·스팟':'식당')}${p.c?' · '+esc(p.c):''}${p.v?` · 방문 ${esc(p.v)}회`:''}</p><p>집에서 직선 ${fmt(d)}</p>${p.a?`<p class="note">${esc(p.a)}</p>`:''}${p.id?`<p><a href="../#p-${esc(p.id)}">준준 TRIP에서 보기 ↗</a></p>`:''}${p.k?`<p><a href="${esc(p.k)}" target="_blank" rel="noopener">카카오맵에서 보기</a></p>`:''}<p class="note"><a href="#" id="back">← 돌아가기</a></p>`;
+  $('#card').innerHTML=`<h2>${esc(p.n)}</h2><p>${esc(p.t==='spot'?'휴양지·스팟':'식당')}${p.c?' · '+esc(p.c):''}${p.v?` · 방문 ${esc(p.v)}회`:''}</p>${p.r!=null&&p.r!==undefined?`<p>평균 별점 ${'★'.repeat(Math.round(p.r))} ${(+p.r).toFixed(1)}</p>`:''}${p.last?`<p>마지막 방문 ${esc(p.last.replace(/-/g,'/'))}</p>`:''}${p.wish&&!p.v?'<p>★ 가고 싶다 목록</p>':''}${p.nr?`<p>네이버 별점 ${esc(p.nr)}</p>`:''}<p>집에서 직선 ${fmt(d)}</p>${p.a?`<p class="note">${esc(p.a)}</p>`:''}${p.id?`<p><a href="../#p-${esc(p.id)}">준준 TRIP에서 보기 ↗</a></p>`:''}${p.k?`<p><a href="${esc(p.k)}" target="_blank" rel="noopener">카카오맵에서 보기</a></p>`:''}<p class="note"><a href="#" id="back">← 돌아가기</a></p>`;
   $('#back').addEventListener('click',e=>{e.preventDefault();info()});
 }
 const SPOTS=()=>D.marks.filter(m=>m.nav).map(m=>[m.nav,m.x,m.y]);
@@ -1201,7 +1210,7 @@ const SPOTLIST=/*SPOTS*/[["anseong", "안성팜랜드", 9, "p0098"], ["childpark
   const g2=document.createElement('optgroup');g2.label='국내 휴양지';$('#spot').appendChild(g2);for(const[k,n,sub]of RESLIST){REG[k]=['spot_'+k+'.json',`국내 휴양지 · ${n}${sub?' · '+sub:''}`];const o=document.createElement('option');o.value=k;o.textContent=n;g2.appendChild(o)}}
 const hashOf=()=>region==='deokso'?'#'+mode:'#'+region+'-'+mode;
 async function loadRegion(r,m){region=r;{const sp=SPOTLIST.find(x=>x[0]===r),tl=document.getElementById('tripLink');if(tl){if(sp&&sp[3]){tl.href='../#p-'+sp[3];tl.style.display=''}else tl.style.display='none'}}$('#sub').textContent=REG[r][1];document.querySelectorAll('.rg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('#spot').value=$('#spot').querySelector(`option[value="${r}"]`)?r:'';
-  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode);if(!D.diorama&&$('#tl'))tlClose();tlUI()}
+  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode);if(!D.diorama&&$('#tl'))tlClose();tlUI();foodBuild()}
 function setMode(m){mode=m;document.querySelectorAll('.bar .seg:not(.rg) button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(location.hash!==hashOf())history.replaceState(null,'',hashOf());tip.style.display='none';build();info()}
 
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-900,1400,700);sun.castShadow=true;
@@ -1264,6 +1273,23 @@ function tlSummary(){const p=$('#tl');if(!p)return;TLS.play=false;tlBtns();home(
 function tlClear(){clearTimeout(TLS.tm);TLS.play=false;if(TLG){scene.remove(TLG);TLG=null}TLS.pins={}}
 window.TLDBG={TLS,tlList:()=>tlList(),tlStep:()=>tlStep(),get TL(){return TL}};
 function tlClose(){tlClear();const p=$('#tl');if(p)p.remove();document.body.classList.remove('tlon');tlUI()}
+
+// ④ 맛집 레이어: 준준 TRIP 식당(방문·가고싶다·미방문)을 현재 지도 위에 표시
+let DBP=null;async function dbPlaces(){if(DBP)return DBP;try{const r=await fetch('../data/db.json',{cache:'no-cache'});if(r.ok){DBP=(await r.json()).places;return DBP}}catch(e){}
+  try{const r=await fetch('rest.json');if(r.ok){DBP=await r.json();DBP.fallback=1;return DBP}}catch(e){}DBP=[];return DBP}
+const FOOD={on:false,items:[],g:null};
+function foodUI(){let b=$('#foodBtn');if(!b){b=document.createElement('button');b.id='foodBtn';b.onclick=()=>{FOOD.on=!FOOD.on;foodBuild()};document.body.appendChild(b);const c=document.createElement('div');c.id='food';document.body.appendChild(c)}
+  b.setAttribute('aria-pressed',FOOD.on);b.textContent=FOOD.on?`🍜 맛집 ${FOOD.items.length}곳 끄기`:'🍜 맛집 보기'}
+async function foodBuild(){const box=$('#food');if(box)box.innerHTML='';if(FOOD.g){scene.remove(FOOD.g);FOOD.g=null}FOOD.items=[];
+  if(!FOOD.on||!D||!D.proj){foodUI();return}const P=await dbPlaces();const[LA,LO,KX,KY]=D.proj,[X0,X1,Y0,Y1]=D.box,SC=D.scale||1;FOOD.g=new THREE.Group();scene.add(FOOD.g);
+  for(const p of P){const lat=p.lat,lng=p.lng;if(p.type!=='restaurant'||!lat)continue;const x=(lng-LO)*KX,y=(lat-LA)*KY;if(x<X0||x>X1||y<Y0||y>Y1)continue;
+    const vl=(p.visitLog||[]).filter(v=>v.date),rs=vl.map(v=>v.rating).filter(r=>r!=null),k=vl.length?'v':p.wish?'w':'n';
+    const o={n:p.name,t:'restaurant',c:p.cuisine||'',v:vl.length,id:p.id,k:p.kakao||'',a:p.address||'',x,y,r:rs.length?(rs.reduce((a,b)=>a+b,0)/rs.length):null,last:vl.length?vl.map(v=>v.date).sort().pop():'',wish:!!p.wish,nr:p.naver&&p.naver.rating||null};
+    const h=hAt(x,y),col=k==='v'?0xe4576e:k==='w'?0xffd23f:0xffffff,st=new THREE.Mesh(new THREE.CylinderGeometry(1.2*SC,1.2*SC,14*SC,6),new THREE.MeshLambertMaterial({color:0x56606a}));st.position.set(x,h+7*SC,-y);const tp=new THREE.Mesh(new THREE.SphereGeometry(3.6*SC,12,8),new THREE.MeshLambertMaterial({color:col}));tp.position.set(x,h+15*SC,-y);FOOD.g.add(st,tp);
+    const d=document.createElement('div');d.className='fd '+k;d.textContent=(k==='v'?'🍜 ':k==='w'?'★ ':'')+p.name+(vl.length>1?' '+vl.length:'');d.title=p.name;d.setAttribute('role','button');d.tabIndex=0;const f=()=>showPlace(o);d.addEventListener('click',f);d.addEventListener('keydown',e=>{if(e.key==='Enter')f()});box.appendChild(d);
+    FOOD.items.push({d,k,v:new THREE.Vector3(x,h+22*SC,-y)})}
+  foodUI()}
+function foodPos(w,h,v,cd){if(!FOOD.on)return;const far=!!(D&&D.diorama&&cd>22000);for(const it of FOOD.items){v.copy(it.v).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&!(far&&it.k==='n');it.d.style.display=vis?'':'none';if(vis){it.d.classList.toggle('dot',far);it.d.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}}}
 const t0=performance.now();let last=t0;
 function frame(now){
   requestAnimationFrame(frame);
@@ -1273,7 +1299,7 @@ function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;if(!reduce){for(const f of anims)f((now-t0)/1000,dt);for(const o of DYN)liftObj(o)}
   doHover();renderer.render(scene,cam);
   const w=view.clientWidth,h=view.clientHeight,v=new THREE.Vector3();
-  const _cd=D&&D.diorama?cam.position.distanceTo(ctl.target):0;for(const l of labels){v.copy(l.v).project(cam);const vis=v.z<1&&!(_cd&&l.o.c&&/^s /.test(l.o.c)&&_cd>22000)&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.d.style.display=vis?'':'none';if(vis)l.d.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}
+  const _cd=D&&D.diorama?cam.position.distanceTo(ctl.target):0;foodPos(w,h,v,_cd||cam.position.distanceTo(ctl.target));for(const l of labels){v.copy(l.v).project(cam);const vis=v.z<1&&!(_cd&&l.o.c&&/^s /.test(l.o.c)&&_cd>22000)&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.d.style.display=vis?'':'none';if(vis)l.d.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}
 }
 document.querySelectorAll('.bar .seg:not(.rg) button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 document.querySelectorAll('.rg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.r!==region)loadRegion(b.dataset.r)}));
