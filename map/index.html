@@ -33,6 +33,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",sy
 .tool{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:inherit;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
 .tool[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 #view{position:fixed;inset:0}
+#tlBtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;background:#ff7a1a;color:#fff;border:0;border-radius:26px;padding:12px 24px;font:700 15px 'Gothic A1',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;white-space:nowrap}
+#tl{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;width:min(600px,96vw);background:rgba(255,255,255,.97);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px;font-family:'Gothic A1',sans-serif;color:#1b2329}
+#tl .row{display:flex;gap:12px;align-items:center}
+#tl img{width:128px;height:96px;object-fit:cover;border-radius:10px;flex:none;background:#e7e2d8}
+#tl .tx{flex:1;min-width:0}#tl .dt{font-size:13px;color:#ff7a1a;font-weight:700}#tl .nm{font-size:19px;font-weight:700;margin:2px 0;word-break:keep-all}
+#tl .sb{font-size:13px;color:#56606a;word-break:keep-all}#tl .ct{display:flex;gap:6px;margin-top:10px;align-items:center}
+#tl .ct button,#tl .ct select{border:1px solid #d9d2c4;background:#f6f2ea;border-radius:10px;padding:7px 10px;font:600 13px 'Gothic A1',sans-serif;cursor:pointer}
+#tl .ct .pg{flex:1;height:6px;background:#ece6da;border-radius:3px;overflow:hidden}#tl .ct .pg i{display:block;height:100%;background:#ff7a1a;width:0}
+#tl .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}#tl .sum div{background:#f6f2ea;border-radius:10px;padding:8px;text-align:center;font-size:12px;color:#56606a}#tl .sum b{display:block;font-size:20px;color:#1b2329}
+
 #view canvas{display:block;width:100%;height:100%}
 .lbl{position:fixed;left:0;top:0;z-index:3;white-space:nowrap;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.93);color:#1b2329;box-shadow:0 1px 4px rgba(0,0,0,.18);pointer-events:none}
 .lbl.k{background:#1b2329;color:#fff}
@@ -54,7 +64,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",sy
 .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:6px}
 .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;font-weight:700;font-size:16px;background:var(--bg)}
-@media(max-width:600px){.bar h1 small{display:none}.seg{margin-left:0;width:100%}.seg.rg button{font-size:13px}.seg button{flex:1;padding:0 6px}.card{font-size:13px;padding:10px 12px}.card p{font-size:13px}}
+@media(max-width:600px){.bar h1 small{display:none}.seg{margin-left:0;width:100%}.seg.rg button{font-size:13px}.seg button{flex:1;padding:0 6px}.seg.rg{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.seg.rg button{flex:none;white-space:nowrap;padding:0 9px}body.tlon #card{display:none}.card{font-size:13px;padding:10px 12px}.card p{font-size:13px}}
 </style>
 <div id="load">덕소 모형 만드는 중…</div>
 <div class="bar">
@@ -1184,14 +1194,14 @@ function info(){
   const ft=c.querySelector('#famT');if(ft)ft.addEventListener('click',()=>{showFam=!showFam;build();info()});
   const pt=c.querySelector('#pinT');if(pt)pt.addEventListener('click',()=>{showPins=!showPins;build();info()});
 }
-function home(){const s=innerWidth<600?1.25:1;if(D.region==='덕소'){cam.position.set(1050*s,620*s,-900*s);ctl.target.set(-120,0,180)}else{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0),m=['출근길','제주도','남해'].includes(D.region)?{x:(X0+X1)/2,y:(Y0+Y1)/2}:D.marks[0];ctl.target.set(m.x,0,-m.y);cam.position.set(m.x+R*.2*s,R*(D.region==='출근길'?.62:D.region==='제주도'?.5:.4)*s,-m.y+R*.38*s)}ctl.update()}
+function home(){const s=innerWidth<600?1.25:1;if(D.diorama){const[hx,hy]=D.home;ctl.target.set(hx,0,-hy+1500);cam.position.set(hx,60000*s,-hy+38000*s);ctl.update();return}if(D.region==='덕소'){cam.position.set(1050*s,620*s,-900*s);ctl.target.set(-120,0,180)}else{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0),m=['출근길','제주도','남해'].includes(D.region)?{x:(X0+X1)/2,y:(Y0+Y1)/2}:D.marks[0];ctl.target.set(m.x,0,-m.y);cam.position.set(m.x+R*.2*s,R*(D.region==='출근길'?.62:D.region==='제주도'?.5:.4)*s,-m.y+R*.38*s)}ctl.update()}
 let region='deokso';const REG={korea:['korea.json','전국 디오라마 · 여행지를 눌러 들어가기'],deokso:['data.json','덕소역 ↔ 도심역 · 한강공원'],godeok:['godeok.json','신라교역 · 고덕비즈밸리 · 상일동역'],commute:['commute.json','덕소 → 고덕 출근길'],seoul:['seoul.json','서울 개요 · 간선도로·지하철·한강'],busan:['busan.json','부산 송도 · 감천항 · 자갈치 · 중앙동'],jebu:['jebu.json','화성 제부도 · 바닷길 · 해수욕장'],namhae:['namhae.json','남해 · 독일마을 · 다랭이마을 · 보리암'],jeju:['jeju.json','제주도 · 한라산 · 성산일출봉']},CACHE={};
 const RESLIST=/*RES*/[["gj_bulguksa", "경주 불국사", "석가탑·다보탑"], ["gj_center", "경주 첨성대·동궁과월지", "대릉원"], ["hahoe", "안동 하회마을", "물돌이"], ["homigot", "포항 호미곶", "상생의 손"], ["jeonju", "전주 한옥마을", "경기전·전동성당"], ["yeosu", "여수 오동도", "해상케이블카"], ["suncheon", "순천만 습지", "갈대밭·용산전망대"], ["damyang", "담양 죽녹원", "대나무숲"], ["boseong", "보성 녹차밭", "대한다원"], ["gangneung", "강릉 경포대", "경포호·해변"], ["seorak", "설악산", "권금성 케이블카"], ["chuncheon", "춘천 레고랜드", "소양강스카이워크"], ["tongyeong", "통영 동피랑", "케이블카·강구안"], ["geoje", "거제 바람의언덕", "풍차"], ["haeundae", "부산 해운대·광안대교", "해변"], ["danyang", "단양 도담삼봉", "만천하스카이워크"], ["kkotji", "태안 꽃지해수욕장", "할미·할아비바위"], ["everland", "에버랜드", "T익스프레스"], ["lotteworld", "롯데월드", "매직아일랜드"], ["wolmido", "인천 월미도·차이나타운", ""], ["jeondeungsa", "강화 전등사", "정족산성"], ["bongeunsa", "봉은사", "미륵대불"], ["gyeongbok", "경복궁·광화문", "근정전·광화문"], ["hwaseong", "수원 화성", "팔달문·화성행궁"], ["dumulmeori", "양평 두물머리", "느티나무·나루터"], ["sogeumsan", "원주 소금산 그랜드밸리", "출렁다리·울렁다리"], ["jeongdongjin", "강릉 정동진", "썬크루즈·모래시계"], ["naksansa", "양양 낙산사", "해수관음상·의상대"], ["cheongpung", "제천 청풍호", "청풍호반케이블카"], ["hanbit", "대전 엑스포 한빛탑", "엑스포과학공원"], ["ecorium", "서천 국립생태원", "에코리움"], ["mungyeong", "문경새재", "제1관문·오픈세트장"], ["jusanji", "청송 주산지", "물속 왕버들"], ["eworld", "대구 이월드", "83타워"], ["bomun", "경주 보문관광단지", "보문호"], ["spacewalk", "포항 스페이스워크", "환호공원"], ["daewangam", "울산 대왕암공원", "출렁다리·대왕암"], ["yonggungsa", "부산 해동용궁사", "바다 위 사찰"], ["haeinsa", "합천 해인사", "팔만대장경·장경판전"], ["oedo", "거제 외도 보타니아", "해상 정원"], ["mokpo", "목포 해상케이블카", "유달산·고하도"], ["chaeseok", "부안 채석강", "해식절벽"], ["seonyudo", "군산 선유도", "망주봉·스카이라인"], ["jindo", "진도 신비의 바닷길", "바닷길"], ["gwangalli", "부산 광안리해수욕장", "광안대교"], ["songjeong", "부산 송정해수욕장", ""], ["dadaepo", "부산 다대포해수욕장", "낙조분수"], ["daecheon", "보령 대천해수욕장", "머드광장"], ["eulwangni", "인천 을왕리해수욕장", ""], ["mallipo", "태안 만리포해수욕장", ""], ["sokcho", "속초해수욕장", "대관람차"], ["mangsang", "동해 망상해수욕장", ""], ["hyeopjae", "제주 협재해수욕장", "비양도"], ["hamdeok", "제주 함덕해수욕장", "서우봉"], ["jungmun", "제주 중문색달해수욕장", ""], ["camranh", "베트남 깜란 멜리아 빈펄 (숙소)", "깜란 비치 리조트·바이자이 해변"], ["nhatrang", "베트남 나트랑 시내", "빈펄 엠파이어·혼째섬"]]/*RESEND*/;
 const SPOTLIST=/*SPOTS*/[["anseong", "안성팜랜드", 9, "p0098"], ["childpark", "어린이대공원", 7, "p0012"], ["hwadam", "화담숲", 7, "p0042"], ["seoulpark", "서울대공원", 7, "p0048"], ["dinotree", "덕평공룡수목원", 5, "p0040"], ["morningcalm", "아침고요수목원", 4, "p0045"], ["folkvillage", "한국민속촌", 4, "p0055"], ["insectpark", "곤충테마파크", 4, "p0086"], ["watergarden", "물의정원", 3, "p0008"], ["sanjeong", "산정호수", 3, "p0077"], ["herbisland", "허브아일랜드", 3, "p0080"], ["heyri", "헤이리마을", 3, "p0090"], ["bounce", "바운스 슈퍼파크 하남", 2, "p0003"], ["hongneung", "홍릉·유릉", 2, "p0004"], ["petitefrance", "쁘띠프랑스", 2, "p0038"], ["nami", "남이섬", 2, "p0052"], ["pyeonggang", "평강랜드", 2, "p0074"], ["woljeongsa", "월정사", 2, "p0118"], ["vision", "비젼센터", 2, "p0017"], ["baekje", "한성백제박물관", 1, "p0010"], ["jobworld", "한국잡월드", 1, "p0029"], ["songdopark", "인천송도센트럴파크", 1, "p0093"], ["alpaca", "알파카월드", 1, "p0106"], ["skyranch", "하늘목장", 1, "p0120"], ["lotte", "롯데월드타워", 1, "pmw7akxg07hk2"], ["sujongsa", "수종사", 1, "pmw7av4qg9j4h"], ["worldcup", "서울월드컵경기장", 1, "pmxfbxv942sy3"], ["bangkok", "방콕", 1, "pmw468ky5schk"]]/*END*/;{const g1=document.createElement('optgroup');g1.label='준준 TRIP 다녀온 곳';$('#spot').appendChild(g1);for(const[k,n,v]of SPOTLIST){REG[k]=['spot_'+k+'.json',`준준 TRIP 여행지 · ${n} (방문 ${v}회)`];const o=document.createElement('option');o.value=k;o.textContent=`${n} (${v}회)`;g1.appendChild(o)}
   const g2=document.createElement('optgroup');g2.label='국내 휴양지';$('#spot').appendChild(g2);for(const[k,n,sub]of RESLIST){REG[k]=['spot_'+k+'.json',`국내 휴양지 · ${n}${sub?' · '+sub:''}`];const o=document.createElement('option');o.value=k;o.textContent=n;g2.appendChild(o)}}
 const hashOf=()=>region==='deokso'?'#'+mode:'#'+region+'-'+mode;
 async function loadRegion(r,m){region=r;{const sp=SPOTLIST.find(x=>x[0]===r),tl=document.getElementById('tripLink');if(tl){if(sp&&sp[3]){tl.href='../#p-'+sp[3];tl.style.display=''}else tl.style.display='none'}}$('#sub').textContent=REG[r][1];document.querySelectorAll('.rg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('#spot').value=$('#spot').querySelector(`option[value="${r}"]`)?r:'';
-  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode)}
+  if(!CACHE[r]){$('#card').innerHTML='<p>불러오는 중…</p>';CACHE[r]=await fetch(REG[r][0]).then(x=>x.json())}D=CACHE[r];delete TX.m;{const[X0,X1,Y0,Y1]=D.box,R=Math.max(X1-X0,Y1-Y0);ctl.maxDistance=Math.max(5200,R*1.3);cam.far=Math.max(20000,R*3);cam.near=Math.max(3,R/1500);{const cx=(X0+X1)/2,cz=-(Y0+Y1)/2,h=Math.max(1700,R*.62);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,far:h*4});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(cx,0,cz);sun.position.set(cx-900*h/1700,1400*h/1700,cz+700*h/1700)}cam.updateProjectionMatrix()}showPins=false;home();setMode(m||mode);if(!D.diorama&&$('#tl'))tlClose();tlUI()}
 function setMode(m){mode=m;document.querySelectorAll('.bar .seg:not(.rg) button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(location.hash!==hashOf())history.replaceState(null,'',hashOf());tip.style.display='none';build();info()}
 
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-900,1400,700);sun.castShadow=true;
@@ -1216,6 +1226,44 @@ function doHover(){
   tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14)+'px';tip.style.top=Math.max(8,e.clientY-44)+'px';
 }
 
+
+// ③ 여행 연대기 재생 (전국 디오라마): 준준 TRIP 방문기록을 날짜순으로 지도 위에 재생
+let TL=null,TLG=null;const TLS={i:0,play:false,spd:1,yr:'',tm:null,pins:{}};
+async function tlData(){if(TL)return TL;let P=null;try{const r=await fetch('../data/db.json',{cache:'no-cache'});if(r.ok)P=(await r.json()).places}catch(e){}
+  const[LA,LO,KX,KY]=D.proj,out=[];
+  if(P){for(const p of P){if(!p.lat)continue;const x=(p.lng-LO)*KX,y=(p.lat-LA)*KY;for(const v of p.visitLog||[])if(v.date)out.push({d:v.date,n:p.name,t:p.type,x,y,ph:v.photo?'../'+v.photo:'',m:v.memo||'',w:(v.who||[]).join('·')})}}
+  else out.push(...(D.timeline||[]).map(o=>Object.assign({},o)));
+  out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);const cnt={};for(const o of out){cnt[o.n]=(cnt[o.n]||0)+1;o.k=cnt[o.n]}
+  const[X0,X1,Y0,Y1]=D.box;TL=out.filter(o=>o.x>X0&&o.x<X1&&o.y>Y0&&o.y<Y1);TL.abroad=out.length-TL.length;return TL}
+function tlUI(){let b=$('#tlBtn');if(!b){b=document.createElement('button');b.id='tlBtn';b.textContent='▶ 우리 여행 연대기';b.onclick=tlOpen;document.body.appendChild(b)}b.style.display=D&&D.diorama&&!$('#tl')?'':'none'}
+const tlList=()=>TLS.yr?TL.filter(o=>o.d.startsWith(TLS.yr)):TL;
+const tlDate=d=>{const[y,m,dd]=d.split('-');return `${y}/${+m}/${+dd}`};
+async function tlOpen(){await tlData();if(!TL.length)return;tlClear();TLG=new THREE.Group();scene.add(TLG);
+  const yrs=[...new Set(TL.map(o=>o.d.slice(0,4)))];const p=document.createElement('div');p.id='tl';document.body.appendChild(p);document.body.classList.add('tlon');tlUI();
+  p.innerHTML=`<div class="row"><img alt="" style="display:none"><div class="tx"><div class="dt"></div><div class="nm">우리 여행 연대기</div><div class="sb">준비 중…</div></div></div><div class="ct"><button data-a="pp">❚❚</button><button data-a="sp">1×</button><select aria-label="연도"><option value="">전체</option>${yrs.map(y=>`<option>${y}</option>`).join('')}</select><span class="pg"><i></i></span><span class="nn" style="font-size:12px;color:#56606a">0/0</span><button data-a="x" aria-label="닫기">✕</button></div>`;
+  p.querySelector('[data-a=pp]').onclick=()=>{TLS.play=!TLS.play;tlBtns();if(TLS.play){if(TLS.i>=tlList().length)tlRestart();else tlStep()}else clearTimeout(TLS.tm)};
+  p.querySelector('[data-a=sp]').onclick=()=>{TLS.spd=TLS.spd===1?2:1;tlBtns()};
+  p.querySelector('select').onchange=e=>{TLS.yr=e.target.value;tlRestart()};
+  p.querySelector('[data-a=x]').onclick=tlClose;
+  TLS.spd=1;TLS.yr='';tlRestart()}
+function tlBtns(){const p=$('#tl');if(!p)return;const b=p.querySelector('[data-a=pp]');if(b)b.textContent=TLS.play?'❚❚':'▶';const s=p.querySelector('[data-a=sp]');if(s)s.textContent=TLS.spd+'×'}
+function tlRestart(){clearTimeout(TLS.tm);for(const k in TLS.pins)TLG.remove(TLS.pins[k].g);TLS.pins={};TLS.i=0;TLS.play=true;tlBtns();home();setTimeout(tlStep,600)}
+function tlPin(o){const SC=D.scale||1;let P=TLS.pins[o.n];for(const k in TLS.pins){const q=TLS.pins[k];q.top.material.color.set(0x2a9d8f)}
+  if(!P){const g=new THREE.Group(),h=hAt(o.x,o.y),col=o.t==='restaurant'?0xe4576e:0xff7a1a;const st=new THREE.Mesh(new THREE.CylinderGeometry(2*SC,2*SC,22*SC,8),new THREE.MeshLambertMaterial({color:0x56606a}));st.position.y=11*SC;const top=new THREE.Mesh(new THREE.SphereGeometry(6*SC,16,12),new THREE.MeshLambertMaterial({color:col}));top.position.y=24*SC;g.add(st,top);g.position.set(o.x,h,-o.y);TLG.add(g);P=TLS.pins[o.n]={g,top,col,n:0}}
+  P.n++;P.top.material.color.set(P.col);const tg=1+.35*(P.n-1),t0=performance.now();P.g.scale.setScalar(.01);
+  const grow=now=>{const k=Math.min(1,(now-t0)/450),e=k<.7?k/.7*1.18:1.18-(k-.7)/.3*.18;P.g.scale.setScalar(tg*Math.max(.01,e));if(k<1)requestAnimationFrame(grow)};requestAnimationFrame(grow)}
+function tlStep(){const p=$('#tl');if(!p||!TLS.play)return;const L=tlList();if(TLS.i>=L.length)return tlSummary();const o=L[TLS.i];
+  flyTo(o.x,o.y,300*(D.scale||1));tlPin(o);
+  const im=p.querySelector('img');if(im){if(o.ph){im.style.display='';im.onerror=()=>{im.style.display='none'};im.src=o.ph}else im.style.display='none'}
+  const tx=p.querySelector('.tx');if(tx)tx.innerHTML=`<div class="dt">${esc(tlDate(o.d))}</div><div class="nm">${esc(o.n)}</div><div class="sb">${o.k>1?`${o.k}번째 방문`:'첫 방문'}${o.w?' · '+esc(o.w):''}${o.m?'<br>'+esc(o.m):''}</div>`;
+  TLS.i++;p.querySelector('.pg i').style.width=(TLS.i/L.length*100)+'%';p.querySelector('.nn').textContent=`${TLS.i}/${L.length}`;
+  TLS.tm=setTimeout(tlStep,(o.ph?3600:2800)/TLS.spd)}
+function tlSummary(){const p=$('#tl');if(!p)return;TLS.play=false;tlBtns();home();p.querySelector('.pg i').style.width='100%';{const L0=tlList();p.querySelector('.nn').textContent=L0.length+'/'+L0.length}const L=tlList(),c={};for(const o of L)c[o.n]=(c[o.n]||0)+1;const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const im=p.querySelector('img');if(im)im.style.display='none';
+  p.querySelector('.tx').innerHTML=`<div class="dt">${esc(TLS.yr?TLS.yr+'년':tlDate(L[0].d)+' ~ '+tlDate(L[L.length-1].d))}</div><div class="nm">우리 가족 여행 요약</div><div class="sum"><div><b>${Object.keys(c).length}</b>곳</div><div><b>${L.length}</b>회 방문</div><div><b>${new Set(L.map(o=>o.d.slice(0,4))).size}</b>개 연도</div></div><div class="sb">가장 많이 간 곳: ${top.map(([n,k])=>esc(n)+' '+k+'회').join(' · ')}${!TLS.yr&&TL.abroad?` · 해외 ${TL.abroad}회는 전국 지도 밖`:''}</div>`}
+function tlClear(){clearTimeout(TLS.tm);TLS.play=false;if(TLG){scene.remove(TLG);TLG=null}TLS.pins={}}
+window.TLDBG={TLS,tlList:()=>tlList(),tlStep:()=>tlStep(),get TL(){return TL}};
+function tlClose(){tlClear();const p=$('#tl');if(p)p.remove();document.body.classList.remove('tlon');tlUI()}
 const t0=performance.now();let last=t0;
 function frame(now){
   requestAnimationFrame(frame);
