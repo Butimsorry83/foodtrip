@@ -2134,7 +2134,7 @@ function renderHome() {
     if (act === 'tone') { openTonePicker(); return; }
     if (act === 'theme') { LS.set('theme', isDark() ? 'light' : 'dark'); applyTheme(); renderHome(); return; }   // 홈에서 바로 다크/라이트 전환
     if (act === 'settings') showView('settings');
-    if (act === 'map3d') { location.href = 'map/'; return; }   // 12/12 3D 지도
+    if (act === 'map3d') { location.href = 'map/#korea-b'; return; }   // 12/12 3D 지도 → 전국 디오라마부터
     if (act === 'today') todayPick();
     if (act === 'planner') openPlanner();
     if (act === 'explore') { showView('explore'); fitToVisible(); }
