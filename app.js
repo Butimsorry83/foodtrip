@@ -399,7 +399,7 @@ function selectOnMap(id) {                                    // W2: 핀/행 선
   if (!hasCoord(p)) return;
   const d = distInfo(p), dl = distFromBase(p), L_ = links(p);
   const html = `<div class="popcard"><div class="top">${thumbHtml(p, 'tile')}<div style="flex:1;min-width:0"><b class="nm">${esc(p.name)}</b><p class="sub">${esc([kindLabel(p), areaOf(p)].filter(Boolean).join(' · '))}</p><p class="dist">${dl != null ? `직선 ${fmtKm(dl)} · ` : ''}${d ? `${d.real ? '실경로' : '도로'} ${fmtKm(d.km)}km · <b>${minText(d.min)}</b>` : '위치 없음'}</p></div></div>
-    <div class="acts"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a><button data-detail="${p.id}">상세 →</button></div></div>`;
+    <div class="acts${m3Of(p) ? ' has3d' : ''}"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a>${m3Of(p) ? `<a class="m3" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}">🧊 3D</a>` : ''}<button data-detail="${p.id}">상세 →</button></div></div>`;
   const pop = L.popup({ closeButton: false, autoPan: true, offset: [0, -10], maxWidth: 360 }).setLatLng([p.lat, p.lng]).setContent(html).openOn(map);
 }
 function fitToVisible() {
@@ -687,12 +687,12 @@ function openDetail(id) {
         <div class="wide btns rw" style="margin:0"><button class="primary" data-act="nsave">평점 저장</button><a class="mini g" href="${L_.google}" target="_blank" rel="noopener" style="padding:7px 11px">구글에서 확인</a><a class="mini n" href="${L_.naver}" target="_blank" rel="noopener" style="padding:7px 11px">네이버에서 확인</a></div>
       </div>
       <div class="sec">정보</div><dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0">${(window.IDX3D||{})[p.id] ? `<a class="g" href="map/#${(window.IDX3D||{})[p.id]}" data-m3="${(window.IDX3D||{})[p.id]}" style="background:#1f7a6b;color:#fff">3D 지도</a>` : ''}<a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
+      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0">${m3Of(p) ? `<a class="g" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}" style="background:#1f7a6b;color:#fff">3D 지도</a>` : ''}<a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
       <div class="sec">관리</div><div class="btns" style="margin:0"><button class="rw" data-act="geocode">좌표 찾기</button><button class="rw" data-act="edit">수정</button><button class="rw danger" data-act="del">삭제</button></div>
     </details>
     </div>
     <div class="d-foot">
-      <div class="nav3"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a><a href="${L_.route_google || L_.google}" target="_blank" rel="noopener">구글</a></div>
+      <div class="nav3${m3Of(p) ? ' has3d' : ''}"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a><a href="${L_.route_google || L_.google}" target="_blank" rel="noopener">구글</a>${m3Of(p) ? `<a class="m3" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}" title="3D 지도로 보기">🧊 3D</a>` : ''}</div>
       <div class="row2"><button class="wishbtn rw${p.wish ? ' on' : ''}" data-act="wish" title="가고싶다">${p.wish ? '★' : '☆'}</button>${p.visits ? `<button class="cta" data-act="plan-with">${p.type === 'spot' ? '근처 식당과 묶어서 일정 만들기' : '근처 휴양지와 묶어서 일정 만들기'}</button>` : `<button class="cta rw" data-act="visitlog">다녀왔어요 · 기록 남기기</button>`}</div>
     </div>`);
   const sheet = $('#sheet-inner');
@@ -4670,6 +4670,9 @@ function navTo(v) {
   showView(v); window.scrollTo?.(0, 0); document.querySelector({ trips: '#view-trips', journal: '#view-journal', food: '#view-food', settings: '#view-settings', home: '#view-home' }[v] || '#main')?.scrollTo?.(0, 0);
 }
 /* 12/12 3D 지도는 앱 안 탭(iframe)으로 — 메뉴 그대로 두고 다른 탭으로 바로 이동 */
+/* 12/13 장소 → 3D 지도: 연결표(index3d) 우선, 없으면 3D 지도 중심 1.5km 안의 가장 가까운 곳 */
+function m3Of(p) { if (!p) return ''; const I = window.IDX3D || {}; if (I[p.id]) return I[p.id]; const L = window.SPOTLL3D; if (!L || p.lat == null) return '';
+  let best = '', bd = 1.5; for (const [k, , la, lo] of L) { const d = Math.hypot((la - p.lat) * 111, (lo - p.lng) * 111 * Math.cos(p.lat * Math.PI / 180)); if (d < bd) { bd = d; best = k + '-b'; } } return best; }
 function map3dLoad(hash) {
   const f = $('#map3d-frame'); if (!f) return;
   if (hash != null) S.m3h = hash;
@@ -4719,7 +4722,8 @@ function bindOnce() {
     if (!isRO()) return; const b = e.target.closest('.rw, .rw-chips .chip'); if (!b) return;
     e.stopPropagation(); e.preventDefault(); toast('읽기 전용 — GitHub 토큰을 넣으면 기록·저장 가능'); goToken();
   }, true);
-  fetch('map/index3d.json').then(r => r.ok ? r.json() : {}).then(j => { window.IDX3D = j; }).catch(() => {});   // 12/11 3D 지도 연결표
+  fetch('map/index3d.json').then(r => r.ok ? r.json() : {}).then(j => { window.IDX3D = j; }).catch(() => {});
+  fetch('map/spots_ll.json').then(r => r.ok ? r.json() : []).then(j => { window.SPOTLL3D = j; }).catch(() => {});   // 12/11 3D 지도 연결표
   $('#add-btn').onclick = () => openPlaceForm(); $('#fab-add').onclick = () => openPlaceForm();
   $('#today-btn').onclick = () => todayPick();
   $$('#q, #q-pc, #q-hdr').forEach(i => { if (!i) return; i.setAttribute('enterkeyhint', 'search'); i.addEventListener('keydown', e => {   /* 11/07 결과 없을 때 엔터 = 국내·전 세계 새로 찾기 */

@@ -1591,3 +1591,9 @@ body.tm-full-on { overflow: hidden; }
 #view-map3d { overflow: hidden; padding: 0; }
 #view-map3d.on { display: block; }
 #map3d-frame { width: 100%; height: 100%; border: 0; display: block; background: #bfe0f2; }
+
+/* 12/13 장소 칸 3D 버튼 */
+.d-foot .nav3.has3d { grid-template-columns: repeat(4, 1fr); }
+.d-foot .nav3 a.m3, .acts a.m3 { background: #1f7a6b; color: #fff; border-color: #1f7a6b; }
+.acts a.m3 { display: inline-flex; align-items: center; justify-content: center; }
+.popcard .acts.has3d { grid-template-columns: repeat(4, 1fr); }
