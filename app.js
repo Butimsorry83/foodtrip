@@ -3599,7 +3599,7 @@ const REG3D = [['deokso', '덕소 우리 동네', 37.5815, 127.2131], ['godeok',
 async function add3DLayer(map, mode) { const L3 = await sp3dList(); if (S.tmMap !== map) return;
   const go = k => { open3D(k + '-b'); };
   const icon = (big) => L.divIcon({ className: 'tm-3d' + (big ? ' big' : ''), iconSize: big ? [22, 14] : [18, 12], iconAnchor: mode === 'world' ? [-12, 30] : big ? [11, 7] : [9, 6], html: '3D' });   /* 12/12 연하게·작게 — 글 가리지 않게 */
-  const items = mode === 'world' ? [...L3.filter(([k, n, la, lo]) => !isKR3d(la, lo)), ['deokso', '한국 준준지도 (덕소부터)', 37.58, 127.21]] : [...REG3D, ...L3.filter(([k, n, la, lo]) => isKR3d(la, lo))];
+  const items = mode === 'world' ? [...L3.filter(([k, n, la, lo]) => !isKR3d(la, lo)), ['korea', '한국 전국 지도', 36.2, 127.9]] : [...REG3D, ...L3.filter(([k, n, la, lo]) => isKR3d(la, lo))];
   for (const [k, n, la, lo] of items) { const big = REG3D.some(r => r[0] === k) || mode === 'world'; L.marker([la, lo], { icon: icon(big), zIndexOffset: mode === 'world' ? 1500 : big ? -300 : -600 }).bindTooltip(`준준지도 · ${esc(n)}`, { className: 'tm-tip' }).on('click', () => go(k)).addTo(map); } }
 async function drawGlobe(s, C, st) {
   const box = $('#tm-map'); if (!(await loadD3()) || !box) { if (box) box.innerHTML = '<div class="help">지구본을 불러오지 못했어요</div>'; return; }
@@ -3645,7 +3645,7 @@ async function drawGlobe(s, C, st) {
     g.addEventListener('click', () => { const parts = String(h.address || h.name || '').split(',').map(x => x.trim()).filter(Boolean); let big = (h.country || 'KR') === 'KR' ? parts[0]?.split(' ')[0] : (parts.find(x => !/\d/.test(x)) || parts[0]); locTitle(CITY_EN[big] || big, [(h.country || 'KR') === 'KR' ? h.name : regionEn(h.country), livedYears(h)].filter(Boolean).join(' · '), fmtCoord(h)); });
     pins.push({ ll: [h.lng, h.lat], g }); });
   for (const c of viaSeen) if (AP[c]) { const g = mk('g', { class: 'gl-via' }, gP); mk('circle', { r: 3.5, fill: '#fff', stroke: C.done, 'stroke-width': 2 }, g); const t = mk('text', { y: -7, 'text-anchor': 'middle', class: 'gl-lbl' }, g); t.textContent = c; const tt = mk('title', {}, g); tt.textContent = `경유 · ${AP[c][0]} (${c})`; pins.push({ ll: [AP[c][2], AP[c][1]], g }); }   // 11/07 경유 공항 점
-  { const L3 = (S.sp3d || await sp3dList()).filter(([k, n, la, lo]) => !isKR3d(la, lo)).concat([['deokso', '한국 준준지도', 36.2, 127.9]]);   /* 12/12 3D 지도 핀 */
+  { const L3 = (S.sp3d || await sp3dList()).filter(([k, n, la, lo]) => !isKR3d(la, lo)).concat([['korea', '한국 전국 지도', 36.2, 127.9]]);   /* 12/12 3D 지도 핀 */
     for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -11, y: -7, width: 22, height: 14, rx: 5, fill: '#fff', 'fill-opacity': .78, stroke: '#e4576e', 'stroke-opacity': .6, 'stroke-width': 1 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '준준지도 · ' + n; g.addEventListener('click', () => { open3D(k + '-b'); }); pins.push({ ll: [lo, la], g }); } }
   const gL = mk('g'), labels = [...s.done, ...s.plan, { cc: 'KR', state: 'home' }].map(o => { const GLP = { KR: [123.2, 34.2], VN: [106.2, 21.6], TH: [98.6, 16.4], JP: [140.5, 38], AU: [134, -25], US: [-98.5, 39.5] };   // 겹치지 않게 손본 이름 위치 (경도, 위도)
     const f = S.geoWorld.features.find(f => f.properties.cc === o.cc), c = GLP[o.cc] || (f ? d3.geoCentroid(f) : (OV_PIN[o.cc] ? [OV_PIN[o.cc][1], OV_PIN[o.cc][0] - 4] : null)); if (!c) return null;
@@ -4678,11 +4678,11 @@ function m3Of(p) { if (!p) return ''; const I = window.IDX3D || {}; if (I[p.id])
 function map3dLoad(hash) {
   const f = $('#map3d-frame'); if (!f) return;
   if (hash != null) S.m3h = hash;
-  const h = S.m3h || 'b';
+  const h = S.m3h || 'korea-b';
   if (!f.src) { f.src = 'map/index.html?embed=1#' + h; return; }
   try { if (hash != null && f.contentWindow.location.hash !== '#' + h) f.contentWindow.location.hash = h; } catch (e) { f.src = 'map/index.html?embed=1#' + h; }
 }
-function open3D(hash) { map3dLoad(hash || 'b'); navTo('map3d'); }
+function open3D(hash) { map3dLoad(hash || 'korea-b'); navTo('map3d'); }
 /* 12/23 찾기 지도 ↔ 준준지도 전환: 보고 있던 위치·크기 그대로 */
 let JJAREA = null;
 async function jjAreas() { if (!JJAREA) { try { JJAREA = await (await fetch('map/areas.json')).json(); } catch { return []; } } return JJAREA; }
