@@ -1479,6 +1479,7 @@ function openPlanner(prefill = {}) {
       tried.clear(); cfg.dayOrders = prefill.dayOrders || {}; cfg.skipMeals = []; cfg.candPick = prefill.candPick || {}; cfg.stayOverride = prefill.stayOverride || {}; cfg.forceMeals = prefill.forceMeals || {}; plan = buildPlan(cfg); showDay(0);
     }
     if (b.dataset.act === 'plan-back') { showForm(); return; }
+    if (b.dataset.act === 'jjsim' && plan) { simJJ({ title: '여행 계획 미리보기', back: 'plan', L: planStops(plan) }); return; }
     if (b.dataset.act === 'plan-prev') { const di = +b.dataset.di; if (di === 0) showForm(); else showDay(di - 1); return; }
     if (b.dataset.act === 'plan-next') { showDay(+b.dataset.di + 1); return; }
     if (b.dataset.act === 'replan') { const di = +b.dataset.di; delete cfg.dayOrders[di]; plan = buildPlan(cfg); showDay(di); return; }
@@ -1554,7 +1555,7 @@ function renderPlan(plan, cfg, di = 0) {                        // 시안 08c: �
   return `<div class="pl-hd"><button class="back" data-act="plan-back">‹</button><b>자동 동선 · D${di + 1}</b><span class="cap">${di + 1} / ${n}</span></div>
     <div class="pl-prog">${plan.days.map((x, i) => `<span class="${i <= di ? 'on' : ''}"></span>`).join('')}</div>
     <div class="pl-map" id="pl-map"><span class="pl-sum">총 ${d.totalKm}km · 이동 ${minText(d.totalMin)}${d.over ? ` · <b style="color:var(--danger)">⚠ 빠듯 · 복귀 예상 ${hhmm(d.endT)}</b>` : ''}</span></div>
-    <div class="pl-list"><div class="pl-lh"><b>추천 순서 <span class="cap">${esc(d.label)}</span></b><button class="lnk" data-act="replan" data-di="${di}">↻ 다시 짜기</button></div>${rows}
+    <div class="pl-list"><div class="pl-lh"><b>추천 순서 <span class="cap">${esc(d.label)}</span></b><button class="lnk" data-act="replan" data-di="${di}">↻ 다시 짜기</button></div><button class="jj-sim" data-act="jjsim">▶ 준준지도로 일정 미리보기</button>${rows}
       ${di === n - 1 && plan.leftover.length ? `<div class="help" style="margin-top:8px">못 넣은 곳: ${plan.leftover.map(s => esc(s.name)).join(', ')} — ${cfg.spots.length > cfg.maxSpots * cfg.days ? `하루 최대 ${cfg.maxSpots}곳 × ${cfg.days}일 = ${cfg.maxSpots * cfg.days}곳까지 · 하루 최대나 일수를 늘려 주세요` : '같은 날에 넣기엔 너무 멀어요 · 일수를 늘려 주세요'}</div>` : ''}
       ${cfg.base.country === 'KR' ? `<button class="chip" style="margin-top:10px" data-act="refine" ${kakaoRestKey() ? '' : 'disabled title="설정에서 카카오 REST 키 입력"'}>실경로로 시간 보정</button>` : ''}</div>
     <div class="pl-foot"><button class="btn-line" data-act="plan-prev" data-di="${di}">이전</button><button class="btn-pri" data-act="${di === n - 1 ? 'saveplan' : 'plan-next'}" data-di="${di}">${di === n - 1 ? '일정으로 저장' : `D${di + 1} 확인 · 다음`}</button></div>`;
@@ -2387,11 +2388,12 @@ function renderTrips() {
     ${tripPhotosHtml(t)}
     <div class="tl-wrap"${!(t.items || []).length ? ' style="display:none"' : ''}><div class="legend"><span class="chip"><i style="background:var(--cat-spot)"></i>휴양지</span><span class="chip"><i style="background:var(--cat-seafood)"></i>식사</span><span class="chip"><i class="dash"></i>이동</span></div>
       <div class="tl2">${rows || '<div class="help">이 날 일정이 없습니다.</div>'}</div></div>
-    <div class="tp-acts"><button class="rw" data-act="tphoto">📷 사진 추가</button>${t.plan ? '<button class="rw" data-act="replan">플래너로 다시 열기</button>' : ''}<button data-act="region">${regionLabel(region)} 식당 보기</button><button data-act="txlsx">엑셀</button><button data-act="journal">여행기</button><button data-act="guide">안내서 만들기</button><button class="rw danger" data-act="deltrip">여행 삭제</button></div>
+    <div class="tp-acts">${tripStops(t).length > 1 ? '<button class="jj-sim" data-act="jjsim">▶ 준준지도로 따라가 보기</button>' : ''}<button class="rw" data-act="tphoto">📷 사진 추가</button>${t.plan ? '<button class="rw" data-act="replan">플래너로 다시 열기</button>' : ''}<button data-act="region">${regionLabel(region)} 식당 보기</button><button data-act="txlsx">엑셀</button><button data-act="journal">여행기</button><button data-act="guide">안내서 만들기</button><button class="rw danger" data-act="deltrip">여행 삭제</button></div>
     <button class="fab-add rw" data-act="additem">+ 일정 추가</button>`;
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'back') { S.trip = null; renderTrips(); }
+    if (b.dataset.act === 'jjsim') { simJJ({ title: tripName(t), back: 'trip', L: tripStops(t) }); return; }
     if (b.dataset.act === 'region') { S.region = region; S.scope = 'all'; renderRegionChips(); renderList(); showView('explore'); fitToVisible(); }
     if (b.dataset.day != null) { S.tripDay = +b.dataset.day; renderTrips(); }
     if (b.dataset.go) openDetail(b.dataset.go);
@@ -4697,12 +4699,24 @@ async function toJJMap() {
   else { try { sessionStorage.setItem('ft3dAuto', JSON.stringify(a)); } catch (e) {} map3dLoad(h); }
   navTo('map3d');
 }
+/* 12/23 여행 계획 → 준준지도에서 일정 따라가 보기 */
+async function simJJ(sim) {
+  const P = sim.L; if (P.length < 2) return toast('지도 위치가 있는 일정이 2곳 이상 있어야 해요');
+  const A = await jjAreas(), la = P.map(p => p.la), lo = P.map(p => p.lo), a0 = Math.min(...la), a1 = Math.max(...la), o0 = Math.min(...lo), o1 = Math.max(...lo);
+  const hit = A.filter(m => a0 > m[1] && a1 < m[2] && o0 > m[3] && o1 < m[4]).sort((a, b) => jjSpan(a) - jjSpan(b))[0], kr = P.every(p => isKR3d(p.la, p.lo));
+  if (!hit && !kr) return toast('이 지역은 아직 준준지도가 없어요');
+  const k = hit ? hit[0] : 'korea', f = $('#map3d-frame'), a = { a: 'sim', ...sim }; let cur = ''; try { cur = (f.contentWindow.location.hash || '').slice(1).replace(/-[bc]$/, ''); } catch (e) {}
+  if (cur === k) f.contentWindow.postMessage({ ft3d: 'sim', sim: a }, location.origin); else { try { sessionStorage.setItem('ft3dAuto', JSON.stringify(a)); } catch (e) {} map3dLoad(k + '-b'); }
+  $('#sheet').hidden = true; showView('map3d');
+}
+const planStops = plan => plan.days.flatMap((d, di) => d.items.filter(it => it.kind !== 'move').map(it => { const p = it.place_id && placeById(it.place_id), ap = p && approxCoord(p), c = ap || (it.cand && hasCoord(it.cand) ? it.cand : it.kind === 'base' ? (plan.lodge && /숙소/.test(it.activity) ? plan.lodge : hasCoord(plan.home || S.base || {}) ? (plan.home || S.base) : null) : null); return c && { n: (p && p.name) || (it.cand && it.cand.name) || it.place || it.activity || '', la: +c.lat, lo: +c.lng, it: { day: `D${di + 1}`, time: it.time || '', activity: it.activity || '', place: it.place || '', note: '' } }; }).filter(Boolean));
+const tripStops = t => t.items.filter(it => !/^이동/.test(it.activity || '')).map(it => { const base = /출발|귀가|복귀|숙소|체크인|체크아웃|공항/.test(it.activity || ''), m = it.place_id ? placeById(it.place_id) : (it.place && !base && matchPlace(it.place)), b = !m && base && !/공항/.test(it.activity || '') && S.db.bases.find(x => x.default_for === tripRegion(t)), c = m && hasCoord(m) ? m : b && hasCoord(b) ? b : null; return c && { n: c.name, la: +c.lat, lo: +c.lng, it: { day: it.day || '', time: it.time || '', activity: it.activity || '', place: it.place || '', note: it.note || '' } }; }).filter(Boolean);
 function fromJJMap(d) {
   navTo('explore'); if (d.la == null) return;
   setTimeout(() => { map.invalidateSize(); const mpp = d.km * 1000 * .728 / Math.max(200, map.getSize().y); map.setView([d.la, d.lo], Math.max(4, Math.min(18, Math.round(Math.log2(156543 * Math.cos(d.la * Math.PI / 180) / mpp))))); }, 120);
 }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-m3]'); if (a) { e.preventDefault(); if (typeof closeSheet === 'function' && !$('#sheet').hidden) closeSheet(); open3D(a.dataset.m3); } });
-window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'open' && d.id) { location.hash = 'p-' + d.id; } if (d.ft3d === 'flat' && e.origin === location.origin) fromJJMap(d); });
+window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'open' && d.id) { location.hash = 'p-' + d.id; } if (d.ft3d === 'flat' && e.origin === location.origin) fromJJMap(d); if (d.ft3d === 'plan' && e.origin === location.origin) { showView(d.back === 'plan' ? 'trips' : 'trips'); if (d.back === 'plan') $('#sheet').hidden = false; } });
 function showView(v) {
   const sheetState = v === 'map' ? 'peek' : v === 'list' ? '' : null;
   if (v === 'map' || v === 'list') v = 'explore';

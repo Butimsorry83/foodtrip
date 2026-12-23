@@ -1603,3 +1603,6 @@ body.tm-full-on { overflow: hidden; }
 .map-mode button { border: 0; background: none; border-radius: 11px; padding: 9px 16px; font: 700 calc(14px * var(--fz, 1)) var(--font, inherit); color: var(--text-2, #4a4a4a); white-space: nowrap; cursor: pointer; }
 .map-mode button.on { background: #1f7a6b; color: #fff; }
 @media (max-width: 860px) { .map-mode { left: 50%; top: calc(72px + env(safe-area-inset-top, 0px)); } .map-mode button { padding: 9px 14px; } }
+
+.jj-sim { display: block; width: 100%; margin: 6px 0 10px; padding: 12px; border: 0; border-radius: 12px; background: #1f7a6b; color: #fff; font: 700 calc(15px * var(--fz, 1)) var(--font, inherit); cursor: pointer; }
+.tp-acts .jj-sim { background: #1f7a6b; color: #fff; }
