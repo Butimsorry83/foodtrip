@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
 <link rel="stylesheet" href="tokens.css?v=20261209b">
-<link rel="stylesheet" href="style.css?v=20261223d">
+<link rel="stylesheet" href="style.css?v=20261223e">
 </head>
 <body>
 <div id="app">
@@ -28,6 +28,7 @@
     <nav class="topnav" id="tabs">
       <button data-view="home">홈</button>
       <button data-view="explore">찾기</button>
+      <button data-view="nav">길찾기</button>
       <button data-view="trips">여행</button>
       <button data-view="food">음식</button>
       <button data-view="journal">발자취</button>
@@ -82,6 +83,7 @@
   <!-- 기록 (우리 가족 기록 · 블로그형) -->
   <section id="view-journal" class="page"><div class="wrap" id="journal"></div></section>
   <!-- 12/12 3D 지도: 앱 안에서 열기 -->
+  <section id="view-nav" class="page"></section>
   <section id="view-map3d" class="page"><iframe id="map3d-frame" title="준준지도" allow="fullscreen"></iframe></section>
 
   <!-- 음식 (11/08 식당 기록 · 인스타/스크랩북) -->
@@ -93,6 +95,7 @@
   <nav id="mobile-nav">
     <button data-view="home"><svg class="i" viewBox="0 0 24 24"><path d="M4 10 12 4l8 6v10H4Z"></path><path d="M10 20v-6h4v6"></path></svg>홈</button>
     <button data-view="explore"><svg class="i" viewBox="0 0 24 24"><path d="m9 4-5 2v14l5-2 6 2 5-2V4l-5 2-6-2Z"></path></svg>찾기</button>
+    <button data-view="nav"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.4"></circle><circle cx="18" cy="5" r="2.4"></circle><path d="M8.4 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.6"></path></svg>길찾기</button>
     <button data-view="trips"><svg class="i" viewBox="0 0 24 24"><path d="M3 15 21 8l-4 9-5-2-3 4v-5Z"></path></svg>여행</button>
     <button data-view="food"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M7 3v5"></path><path d="M17 21V3c-2 1-3 4-3 8h3"></path></svg>음식</button>
     <button data-view="journal"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z"></path><path d="M4 19V5M9 8h6M9 12h4"></path></svg>발자취</button>
@@ -107,6 +110,6 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/leaflet.markercluster.js"></script>
-<script src="app.js?v=20261223d"></script>
+<script src="app.js?v=20261223e"></script>
 </body>
 </html>

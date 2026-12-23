@@ -2006,6 +2006,7 @@ function renderHomePhone(d) {
         <h1>${esc(d.title)},<br>어디로 갈까?</h1>
         <p class="sub">${esc(d.famName)} 휴양지 ${d.spots.length}곳, 맛집 ${d.rests.length}곳</p>
         <form class="ph-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"></form>
+        ${rtCard('ph')}
         <div class="ph-quick"><button class="gold" data-act="today"><i>${ICO.eat}</i>오늘 뭐 먹지</button><button data-act="planner"><i>${ICO.plan}</i>여행 만들기</button><button data-act="explore"><i>${ICO.map}</i>지도로 찾기</button><button data-act="map3d"><i>${ICO.cube}</i>준준지도</button><button data-act="wish"><i>${ICO.star}</i>가고싶다</button></div>
       </div></div>
     ${fp ? `<div class="ph-feat"><div class="tile${img ? ' ph' : ' info'}" style="${img ? `background:linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,0) 50%),url('${img}') center/cover` : ''}">${!img ? `<div class="km">${di ? fmtKm(di.km) + '<small>km</small>' : '—'}</div><div class="sub">${di ? `${esc(baseShort())}에서 ${minText(di.min)}` : '위치 없음'}</div>` : ''}<span class="rank">이번 계절 ${S.heroIdx + 1}순위</span><span class="where">${fp.type === 'spot' ? '휴양지' : esc(cuisineOf(fp)[0] || '식당')} · ${esc(areaOf(fp))}</span></div>
@@ -2039,7 +2040,7 @@ function renderHomePC(d) {
     <div class="pc-hero-wrap" style="background-image:linear-gradient(color-mix(in srgb,var(--hero) 78%,transparent),color-mix(in srgb,var(--hero) 78%,transparent)),url('${heroSrc(d.season)}');background-size:cover;background-position:center"><div class="pc-hero" id="pc-hero">
       <div class="bg" style="background-image:linear-gradient(90deg,color-mix(in srgb,var(--hero) 82%,transparent) 0%,color-mix(in srgb,var(--hero) 55%,transparent) 40%,color-mix(in srgb,var(--hero) 0%,transparent) 62%),linear-gradient(180deg,color-mix(in srgb,var(--hero) 55%,transparent),color-mix(in srgb,var(--hero) 0%,transparent) 30%),linear-gradient(0deg,color-mix(in srgb,var(--hero) 60%,transparent),color-mix(in srgb,var(--hero) 0%,transparent) 45%),url('${heroSrc(d.season)}')"></div>
       <div class="note"><span>${esc(d.season)} 배경 · 계절마다 자동 교체</span><button class="hero-pick" data-act="heropick">🖼 배경 바꾸기</button></div>
-      <nav class="pc-nav"><div class="links">${['home', 'explore', 'trips', 'food', 'journal'].map((v, k) => `<button data-view="${v}" class="${v === 'home' ? 'on' : ''}">${['홈', '찾기', '여행', '음식', '발자취'][k]}</button>`).join('')}</div></nav>
+      <nav class="pc-nav"><div class="links">${['home', 'explore', 'nav', 'trips', 'food', 'journal', 'map3d'].map((v, k) => `<button data-view="${v}" class="${v === 'home' ? 'on' : ''}">${['홈', '찾기', '길찾기', '여행', '음식', '발자취', '준준지도'][k]}</button>`).join('')}</div></nav>
       <div class="pc-logo"><img src="${asset('assets/mark-faces.png')}" alt="" style="width:70px"><img src="${asset('assets/wordmark-white.png')}" alt="준준 TRIP" style="width:112px"></div>
       <div class="pc-right"><button class="theme-tg" data-act="tone" title="색 테마 · 글씨체">${ICO.palette}</button><button class="theme-tg" data-act="theme" title="다크모드 켜기/끄기">${isDark() ? ICO.sun : ICO.moon}</button><button class="theme-tg" data-view="settings" title="설정">${ICO.gear}</button><button data-act="base"><span class="g">⌂</span> 거점: ${esc(S.base?.name || '없음')} ▾</button><button data-act="settings">가족 ${(S.db.meta.family?.adults || 0) + (S.db.meta.family?.kids || []).length + (S.db.meta.family?.seniors || 0) || '설정'}</button></div>
       <div class="pc-copy"><div class="kicker">${SEASON_EN[d.season]} · ${d.ymText} · 우리 가족 식도락</div>
@@ -2047,8 +2048,8 @@ function renderHomePC(d) {
         ${fp ? `<p class="body"><span class="nm"><span class="lbl">이번 계절 ${i + 1}순위</span>${esc(fp.name)}</span>${esc(areaOf(fp))} · ${esc(distText(fp))}<span class="why">${d.why(feat).map(w => `<span>${esc(w)}</span>`).join('')}</span></p><div class="cta"><button class="wt-btn" data-reco="${fp.id}">근처 식당 ${d.nearRest(fp)}곳</button></div>` : ''}
       </div>
       <form class="pc-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"><button class="wt-btn">검색</button></form>
+      ${rtCard('pc')}
       <div class="pc-quick"><button class="gold" data-act="today">오늘 뭐 먹지</button><button data-act="planner">여행 만들기</button><button data-act="explore">지도로 찾기</button><button data-act="map3d">준준지도</button><button data-act="wish">★ 가고싶다</button></div>
-      <div class="pc-stats"><div><b>${d.spots.length}</b><small>휴양지</small></div><div><b>${d.rests.length}</b><small>식당</small></div><div><b class="gold">${d.totalVisits}</b><small>방문 기록</small></div><div><b>${d.trips.length}</b><small>여행</small></div></div>
       ${n > 1 ? `<div class="pc-count">${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}</div><div class="pc-arrows"><button class="prev" data-act="feat-prev"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button><button data-act="feat-next"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button></div>` : ''}
       ${d.feats.slice(0, 2).map((x, k) => dcard(d.feats[(i + k) % n], k)).join('')}
     </div></div>
@@ -4683,6 +4684,69 @@ function map3dLoad(hash) {
   try { if (hash != null && f.contentWindow.location.hash !== '#' + h) f.contentWindow.location.hash = h; } catch (e) { f.src = 'map/index.html?embed=1#' + h; }
 }
 function open3D(hash) { map3dLoad(hash || 'korea-b'); navTo('map3d'); }
+/* ---------------- 12/23 길찾기: 홈 카드 + 메뉴 화면 → 준준지도의 대중교통·걷기·자동차 길찾기로 바로 연결 ---------------- */
+const RT_WORK = { n: '신라교역 (회사)', la: 37.56816, lo: 127.1596, k: 'w' };
+const rtHome = () => { const b = (S.db?.bases || []).find(x => x.id === 'b_home') || {}; return { n: '우리 집', la: +b.lat || 37.5815, lo: +b.lng || 127.2131, k: 'h' }; };
+const rtRec = () => LS.get('rtRec', []);
+const rtFromName = () => S.rtFrom ? S.rtFrom.n.replace(' (회사)', '') : '내 위치';
+const RT_MODE = [['tr', '🚇 대중교통'], ['wk', '🚶 걷기'], ['car', '🚗 자동차']];
+const rtBtn = (o, ico, cls = '') => `<button type="button" class="${cls}" data-rto="${esc(JSON.stringify(o))}">${ico ? `<i>${ico}</i>` : ''}<span>${esc(o.n.replace(' (회사)', ''))}</span></button>`;
+function rtCard(k) {
+  const m = LS.get('rtMode', 'tr');
+  return `<section class="rt-card ${k}" data-rt><div class="rt-h"><b>🧭 길찾기</b><div class="rt-md" role="group" aria-label="이동 방법">${RT_MODE.map(([v, t]) => `<button type="button" data-rm="${v}" class="${v === m ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    <form class="rt-f"><button type="button" class="rt-from" data-rf title="출발지 바꾸기">📍 <span>${esc(rtFromName())}</span> ▾</button><em>→</em><input type="search" placeholder="${k === 'pc' ? '어디로 갈까요? 역 · 장소 · 주소' : '도착지 (역·장소·주소)'}" autocomplete="off" aria-label="도착지"><button class="rt-go">길찾기</button></form>
+    <div class="rt-sg" hidden></div>
+    <div class="rt-ch">${rtBtn(rtHome(), '🏠')}${rtBtn(RT_WORK, '🏢')}${rtRec().filter(o => o.k !== 'h' && o.n !== RT_WORK.n).slice(0, k === 'nav' ? 0 : 2).map(o => rtBtn(o, '🕘')).join('')}<button type="button" data-rs><i>🗺️</i><span>지하철 노선도</span></button></div></section>`;
+}
+let RT_IX = null;
+async function rtIndex() {
+  if (RT_IX) return RT_IX; const A = [];
+  try { const T = await (await fetch('map/transit.json')).json(), ln = {}; for (const l of T.L) for (const i of l.s) (ln[i] = ln[i] || new Set()).add(l.n.replace(/\(.*/, '')); T.S.forEach((x, i) => A.push({ n: x[0].endsWith('역') ? x[0] : x[0] + '역', la: x[1], lo: x[2], k: 'st', s: [...(ln[i] || [])].slice(0, 3).join(' · ') })); for (const t of T.T) A.push({ n: t[0], la: t[1], lo: t[2], k: 'tm', s: '버스터미널' }); for (const a of T.A) A.push({ n: a[0], la: a[1], lo: a[2], k: 'ap', s: '공항' }); } catch { return []; }
+  return RT_IX = A;
+}
+const RT_ICO = { st: '🚇', tm: '🚍', ap: '✈️', p: '📍', b: '🏨', h: '🏠', w: '🏢', k: '🔎' };
+async function rtLocal(q) {
+  const t = q.replace(/\s+/g, '').toLowerCase(), sc = n => { const x = n.replace(/\s+/g, '').toLowerCase(), i = x.indexOf(t); return i < 0 ? 99 : (x === t ? -6 : x === t + '역' ? -5 : 0) + (i ? 2 : 0) + x.length * .04; }, L = [];
+  for (const b of S.db.bases) if (b.lat) L.push({ n: b.name, la: +b.lat, lo: +b.lng, k: 'b', s: '저장한 거점' });
+  for (const p of S.db.places) if (hasCoord(p)) L.push({ n: p.name, la: +p.lat, lo: +p.lng, k: 'p', s: `${kindLabel(p)} · ${areaOf(p)}` });
+  return [...L, ...await rtIndex()].map(o => [sc(o.n), o]).filter(x => x[0] < 50).sort((a, b) => a[0] - b[0]).slice(0, 7).map(x => x[1]);
+}
+let rtSeq = 0;
+async function rtSuggest(card, q) {
+  const id = ++rtSeq, box = card.querySelector('.rt-sg'); q = q.trim(); if (!q) { box.hidden = true; box.innerHTML = ''; return []; }
+  const draw = (L, busy) => { if (id !== rtSeq || !box.isConnected) return; box.hidden = false; box.innerHTML = L.map(o => `<button type="button" data-rto="${esc(JSON.stringify(o))}"><i>${RT_ICO[o.k] || '📍'}</i><span><b>${esc(o.n)}</b><small>${esc(o.s || '')}</small></span></button>`).join('') || `<p>${busy ? '찾는 중…' : '찾지 못했어요. 역 이름이나 다른 이름으로 찾아 보세요.'}</p>`; };
+  const A = await rtLocal(q); draw(A, true); let K = []; try { if (await loadKakao(true)) K = (await kakaoSearch(q)).map(d => ({ n: d.name, la: d.lat, lo: d.lng, k: 'k', s: d.address })); } catch {}
+  const all = [...A, ...K.filter(o => !A.some(a => a.n === o.n && Math.hypot(a.la - o.la, a.lo - o.lo) < .003))].slice(0, 10); draw(all, false); return all;
+}
+/* 준준지도로 넘기기: 이미 전국 지도가 열려 있으면 바로, 아니면 여는 동안 기억 */
+async function rtSend(a, k = 'korea') {
+  const f = $('#map3d-frame'); let cur = ''; try { cur = (f.contentWindow.location.hash || '').slice(1).replace(/-[bc]$/, ''); } catch (e) {}
+  if (f.src && cur === k) f.contentWindow.postMessage({ ft3d: 'auto', auto: a }, location.origin); else { try { sessionStorage.setItem('ft3dAuto', JSON.stringify(a)); } catch (e) {} map3dLoad(k + '-b'); }
+  navTo('map3d');
+}
+async function rtGo(to) {
+  const mode = LS.get('rtMode', 'tr'), a = { a: 'nav', mode, to }; if (S.rtFrom) a.from = S.rtFrom;
+  if (S.rtFrom && Math.hypot(S.rtFrom.la - to.la, S.rtFrom.lo - to.lo) < .0005) return toast('출발지와 도착지가 같아요');
+  LS.set('rtRec', [to, ...rtRec().filter(o => o.n !== to.n)].slice(0, 8));
+  let k = 'korea'; if (mode === 'wk') { const A = (await jjAreas()).filter(m => to.la > m[1] && to.la < m[2] && to.lo > m[3] && to.lo < m[4]).sort((x, y) => jjSpan(x) - jjSpan(y)); if (A[0]) k = A[0][0]; }   /* 걷기는 골목길이 있는 동네 지도에서 */
+  rtSend(a, k);
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest && e.target.closest('[data-rt]'); if (!c) { if (!e.target.closest?.('.rt-sg')) $$('.rt-sg').forEach(b => { b.hidden = true; }); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rm) { LS.set('rtMode', b.dataset.rm); $$('.rt-md button').forEach(x => x.classList.toggle('on', x.dataset.rm === b.dataset.rm)); return; }
+  if (b.dataset.rto) return rtGo(JSON.parse(b.dataset.rto));
+  if (b.dataset.rs != null) return rtSend({ a: 'smap' });
+  if (b.dataset.rf != null) { e.stopPropagation(); const O = [['me', '📍 내 위치 (GPS)', !S.rtFrom], ['h', '🏠 우리 집', S.rtFrom?.k === 'h'], ['w', '🏢 회사', S.rtFrom?.n === RT_WORK.n], ...S.db.bases.filter(x => x.lat && x.id !== 'b_home').map(x => [x.id, '🏨 ' + esc(x.name), S.rtFrom?.n === x.name])]; pickMenu(b, O, v => { const x = S.db.bases.find(q => q.id === v); S.rtFrom = v === 'me' ? null : v === 'h' ? rtHome() : v === 'w' ? RT_WORK : { n: x.name, la: +x.lat, lo: +x.lng, k: 'b' }; $$('.rt-from span').forEach(q => { q.textContent = rtFromName(); }); }); }
+});
+document.addEventListener('input', e => { const c = e.target.closest?.('.rt-f'); if (!c) return; clearTimeout(S.rtT); const q = e.target.value; S.rtT = setTimeout(() => rtSuggest(c.closest('[data-rt]'), q), 220); });
+document.addEventListener('submit', async e => { const c = e.target.closest?.('.rt-f'); if (!c) return; e.preventDefault(); const q = c.querySelector('input').value.trim(); if (!q) { c.querySelector('input').focus(); return toast('도착지를 적어 주세요'); } clearTimeout(S.rtT); const L = await rtSuggest(c.closest('[data-rt]'), q); if (L.length === 1 || (L[0] && L[0].n.replace(/역$/, '') === q.replace(/역$/, ''))) rtGo(L[0]); });
+function renderNav() {
+  const row = o => `<button type="button" class="rt-row" data-rto="${esc(JSON.stringify(o))}"><i>${RT_ICO[o.k] || '📍'}</i><span><b>${esc(o.n)}</b><small>${esc(o.s || '')}</small></span><em>›</em></button>`, P = p => ({ n: p.name, la: +p.lat, lo: +p.lng, k: 'p', s: `${kindLabel(p)} · ${areaOf(p)}` });
+  const kr = o => o.la > 33 && o.la < 38.7 && o.lo > 124.5 && o.lo < 131, rec = rtRec(), wish = S.db.places.filter(p => p.wish && hasCoord(p)).map(P).filter(kr).slice(0, 8), bs = S.db.bases.filter(b => b.lat && b.id !== 'b_home').map(b => ({ n: b.name, la: +b.lat, lo: +b.lng, k: 'b', s: '저장한 거점' })).filter(kr);
+  $('#view-nav').innerHTML = `<div class="rt-page"><h2>어디로 갈까요?</h2><p class="rt-sub">전국 지하철·버스·기차와 걷는 길, 자동차 길을 찾아 준준지도에서 가는 과정까지 보여줘요.</p>${rtCard('nav')}
+    <div class="rt-cols" data-rt><div><h3>최근에 찾은 곳</h3>${rec.map(row).join('') || '<p class="help">찾은 곳이 여기에 쌓여요.</p>'}</div><div><h3>자주 가는 곳</h3>${[{ ...rtHome(), s: '거점' }, { ...RT_WORK, s: '고덕비즈밸리' }, ...bs].map(row).join('')}</div>${wish.length ? `<div><h3>★ 가고싶다</h3>${wish.map(row).join('')}</div>` : ''}</div></div>`;
+}
 /* 12/23 찾기 지도 ↔ 준준지도 전환: 보고 있던 위치·크기 그대로 */
 let JJAREA = null;
 async function jjAreas() { if (!JJAREA) { try { JJAREA = await (await fetch('map/areas.json')).json(); } catch { return []; } } return JJAREA; }
@@ -4722,7 +4786,8 @@ function showView(v) {
   if (v === 'map' || v === 'list') v = 'explore';
   S.view = v; S.returnTo = null;
   $$('#tabs button, #mobile-nav button, #set-btn').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  const pages = { home: '#view-home', explore: '#main', trips: '#view-trips', journal: '#view-journal', food: '#view-food', settings: '#view-settings', map3d: '#view-map3d' };
+  const pages = { home: '#view-home', explore: '#main', trips: '#view-trips', journal: '#view-journal', food: '#view-food', settings: '#view-settings', map3d: '#view-map3d', nav: '#view-nav' };
+  if (v === 'nav') renderNav();
   if (v === 'map3d') map3dLoad();   /* 12/12 3D 지도 탭 */
   for (const [k, sel] of Object.entries(pages)) $(sel).classList.toggle('on', k === v);
   document.body.classList.toggle('at-home', v === 'home'); document.body.classList.toggle('at-explore', v === 'explore'); document.body.classList.toggle('at-trips', v === 'trips'); document.body.classList.toggle('at-settings', v === 'settings'); document.body.classList.toggle('at-journal', v === 'journal'); document.body.classList.toggle('at-food', v === 'food');
