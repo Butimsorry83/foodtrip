@@ -399,7 +399,7 @@ function selectOnMap(id) {                                    // W2: 핀/행 선
   if (!hasCoord(p)) return;
   const d = distInfo(p), dl = distFromBase(p), L_ = links(p);
   const html = `<div class="popcard"><div class="top">${thumbHtml(p, 'tile')}<div style="flex:1;min-width:0"><b class="nm">${esc(p.name)}</b><p class="sub">${esc([kindLabel(p), areaOf(p)].filter(Boolean).join(' · '))}</p><p class="dist">${dl != null ? `직선 ${fmtKm(dl)} · ` : ''}${d ? `${d.real ? '실경로' : '도로'} ${fmtKm(d.km)}km · <b>${minText(d.min)}</b>` : '위치 없음'}</p></div></div>
-    <div class="acts${m3Of(p) ? ' has3d' : ''}"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a>${m3Of(p) ? `<a class="m3" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}">🧊 3D</a>` : ''}<button data-detail="${p.id}">상세 →</button></div></div>`;
+    <div class="acts${m3Of(p) ? ' has3d' : ''}"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a>${m3Of(p) ? `<a class="m3" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}">준준지도</a>` : ''}<button data-detail="${p.id}">상세 →</button></div></div>`;
   const pop = L.popup({ closeButton: false, autoPan: true, offset: [0, -10], maxWidth: 360 }).setLatLng([p.lat, p.lng]).setContent(html).openOn(map);
 }
 function fitToVisible() {
@@ -687,12 +687,12 @@ function openDetail(id) {
         <div class="wide btns rw" style="margin:0"><button class="primary" data-act="nsave">평점 저장</button><a class="mini g" href="${L_.google}" target="_blank" rel="noopener" style="padding:7px 11px">구글에서 확인</a><a class="mini n" href="${L_.naver}" target="_blank" rel="noopener" style="padding:7px 11px">네이버에서 확인</a></div>
       </div>
       <div class="sec">정보</div><dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0">${m3Of(p) ? `<a class="g" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}" style="background:#1f7a6b;color:#fff">3D 지도</a>` : ''}<a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
+      <div class="sec">지도에서 열기</div><div class="btns" style="margin:0">${m3Of(p) ? `<a class="g" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}" style="background:#1f7a6b;color:#fff">준준지도</a>` : ''}<a class="n" href="${L_.naver}" target="_blank" rel="noopener">네이버지도</a><a class="k" href="${L_.kakao}" target="_blank" rel="noopener">카카오맵</a><a class="g" href="${L_.google}" target="_blank" rel="noopener">구글맵</a>${/iPhone|Android/i.test(navigator.userAgent) && L_.route_naver_app ? `<a href="${L_.route_naver_app}">네이버앱 길찾기</a>` : ''}</div>
       <div class="sec">관리</div><div class="btns" style="margin:0"><button class="rw" data-act="geocode">좌표 찾기</button><button class="rw" data-act="edit">수정</button><button class="rw danger" data-act="del">삭제</button></div>
     </details>
     </div>
     <div class="d-foot">
-      <div class="nav3${m3Of(p) ? ' has3d' : ''}"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a><a href="${L_.route_google || L_.google}" target="_blank" rel="noopener">구글</a>${m3Of(p) ? `<a class="m3" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}" title="3D 지도로 보기">🧊 3D</a>` : ''}</div>
+      <div class="nav3${m3Of(p) ? ' has3d' : ''}"><a class="n" href="${L_.route_naver || L_.naver}" target="_blank" rel="noopener">N 길찾기</a><a class="k" href="${L_.route_kakao || L_.kakao}" target="_blank" rel="noopener">카카오</a><a href="${L_.route_google || L_.google}" target="_blank" rel="noopener">구글</a>${m3Of(p) ? `<a class="m3" href="map/#${m3Of(p)}" data-m3="${m3Of(p)}" title="준준지도로 보기">준준지도</a>` : ''}</div>
       <div class="row2"><button class="wishbtn rw${p.wish ? ' on' : ''}" data-act="wish" title="가고싶다">${p.wish ? '★' : '☆'}</button>${p.visits ? `<button class="cta" data-act="plan-with">${p.type === 'spot' ? '근처 식당과 묶어서 일정 만들기' : '근처 휴양지와 묶어서 일정 만들기'}</button>` : `<button class="cta rw" data-act="visitlog">다녀왔어요 · 기록 남기기</button>`}</div>
     </div>`);
   const sheet = $('#sheet-inner');
@@ -2005,7 +2005,7 @@ function renderHomePhone(d) {
         <h1>${esc(d.title)},<br>어디로 갈까?</h1>
         <p class="sub">${esc(d.famName)} 휴양지 ${d.spots.length}곳, 맛집 ${d.rests.length}곳</p>
         <form class="ph-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"></form>
-        <div class="ph-quick"><button class="gold" data-act="today"><i>${ICO.eat}</i>오늘 뭐 먹지</button><button data-act="planner"><i>${ICO.plan}</i>여행 만들기</button><button data-act="explore"><i>${ICO.map}</i>지도로 찾기</button><button data-act="map3d"><i>${ICO.cube}</i>3D 지도</button><button data-act="wish"><i>${ICO.star}</i>가고싶다</button></div>
+        <div class="ph-quick"><button class="gold" data-act="today"><i>${ICO.eat}</i>오늘 뭐 먹지</button><button data-act="planner"><i>${ICO.plan}</i>여행 만들기</button><button data-act="explore"><i>${ICO.map}</i>지도로 찾기</button><button data-act="map3d"><i>${ICO.cube}</i>준준지도</button><button data-act="wish"><i>${ICO.star}</i>가고싶다</button></div>
       </div></div>
     ${fp ? `<div class="ph-feat"><div class="tile${img ? ' ph' : ' info'}" style="${img ? `background:linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,0) 50%),url('${img}') center/cover` : ''}">${!img ? `<div class="km">${di ? fmtKm(di.km) + '<small>km</small>' : '—'}</div><div class="sub">${di ? `${esc(baseShort())}에서 ${minText(di.min)}` : '위치 없음'}</div>` : ''}<span class="rank">이번 계절 ${S.heroIdx + 1}순위</span><span class="where">${fp.type === 'spot' ? '휴양지' : esc(cuisineOf(fp)[0] || '식당')} · ${esc(areaOf(fp))}</span></div>
       <div class="body"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2>${esc(fp.name)}</h2><p class="meta">${esc(distText(fp))}</p></div><button class="wish${fp.wish ? ' on' : ''}" data-wish="${fp.id}">${ICO.star}</button></div>
@@ -2046,7 +2046,7 @@ function renderHomePC(d) {
         ${fp ? `<p class="body"><span class="nm"><span class="lbl">이번 계절 ${i + 1}순위</span>${esc(fp.name)}</span>${esc(areaOf(fp))} · ${esc(distText(fp))}<span class="why">${d.why(feat).map(w => `<span>${esc(w)}</span>`).join('')}</span></p><div class="cta"><button class="wt-btn" data-reco="${fp.id}">근처 식당 ${d.nearRest(fp)}곳</button></div>` : ''}
       </div>
       <form class="pc-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"><button class="wt-btn">검색</button></form>
-      <div class="pc-quick"><button class="gold" data-act="today">오늘 뭐 먹지</button><button data-act="planner">여행 만들기</button><button data-act="explore">지도로 찾기</button><button data-act="map3d">3D 지도</button><button data-act="wish">★ 가고싶다</button></div>
+      <div class="pc-quick"><button class="gold" data-act="today">오늘 뭐 먹지</button><button data-act="planner">여행 만들기</button><button data-act="explore">지도로 찾기</button><button data-act="map3d">준준지도</button><button data-act="wish">★ 가고싶다</button></div>
       <div class="pc-stats"><div><b>${d.spots.length}</b><small>휴양지</small></div><div><b>${d.rests.length}</b><small>식당</small></div><div><b class="gold">${d.totalVisits}</b><small>방문 기록</small></div><div><b>${d.trips.length}</b><small>여행</small></div></div>
       ${n > 1 ? `<div class="pc-count">${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}</div><div class="pc-arrows"><button class="prev" data-act="feat-prev"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button><button data-act="feat-next"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button></div>` : ''}
       ${d.feats.slice(0, 2).map((x, k) => dcard(d.feats[(i + k) % n], k)).join('')}
@@ -3597,8 +3597,8 @@ const REG3D = [['deokso', '덕소 우리 동네', 37.5815, 127.2131], ['godeok',
 async function add3DLayer(map, mode) { const L3 = await sp3dList(); if (S.tmMap !== map) return;
   const go = k => { open3D(k + '-b'); };
   const icon = (big) => L.divIcon({ className: 'tm-3d' + (big ? ' big' : ''), iconSize: big ? [22, 14] : [18, 12], iconAnchor: mode === 'world' ? [-12, 30] : big ? [11, 7] : [9, 6], html: '3D' });   /* 12/12 연하게·작게 — 글 가리지 않게 */
-  const items = mode === 'world' ? [...L3.filter(([k, n, la, lo]) => !isKR3d(la, lo)), ['deokso', '한국 3D 지도 (덕소부터)', 37.58, 127.21]] : [...REG3D, ...L3.filter(([k, n, la, lo]) => isKR3d(la, lo))];
-  for (const [k, n, la, lo] of items) { const big = REG3D.some(r => r[0] === k) || mode === 'world'; L.marker([la, lo], { icon: icon(big), zIndexOffset: mode === 'world' ? 1500 : big ? -300 : -600 }).bindTooltip(`3D 지도 · ${esc(n)}`, { className: 'tm-tip' }).on('click', () => go(k)).addTo(map); } }
+  const items = mode === 'world' ? [...L3.filter(([k, n, la, lo]) => !isKR3d(la, lo)), ['deokso', '한국 준준지도 (덕소부터)', 37.58, 127.21]] : [...REG3D, ...L3.filter(([k, n, la, lo]) => isKR3d(la, lo))];
+  for (const [k, n, la, lo] of items) { const big = REG3D.some(r => r[0] === k) || mode === 'world'; L.marker([la, lo], { icon: icon(big), zIndexOffset: mode === 'world' ? 1500 : big ? -300 : -600 }).bindTooltip(`준준지도 · ${esc(n)}`, { className: 'tm-tip' }).on('click', () => go(k)).addTo(map); } }
 async function drawGlobe(s, C, st) {
   const box = $('#tm-map'); if (!(await loadD3()) || !box) { if (box) box.innerHTML = '<div class="help">지구본을 불러오지 못했어요</div>'; return; }
   box.innerHTML = ''; box.classList.add('globe');
@@ -3643,8 +3643,8 @@ async function drawGlobe(s, C, st) {
     g.addEventListener('click', () => { const parts = String(h.address || h.name || '').split(',').map(x => x.trim()).filter(Boolean); let big = (h.country || 'KR') === 'KR' ? parts[0]?.split(' ')[0] : (parts.find(x => !/\d/.test(x)) || parts[0]); locTitle(CITY_EN[big] || big, [(h.country || 'KR') === 'KR' ? h.name : regionEn(h.country), livedYears(h)].filter(Boolean).join(' · '), fmtCoord(h)); });
     pins.push({ ll: [h.lng, h.lat], g }); });
   for (const c of viaSeen) if (AP[c]) { const g = mk('g', { class: 'gl-via' }, gP); mk('circle', { r: 3.5, fill: '#fff', stroke: C.done, 'stroke-width': 2 }, g); const t = mk('text', { y: -7, 'text-anchor': 'middle', class: 'gl-lbl' }, g); t.textContent = c; const tt = mk('title', {}, g); tt.textContent = `경유 · ${AP[c][0]} (${c})`; pins.push({ ll: [AP[c][2], AP[c][1]], g }); }   // 11/07 경유 공항 점
-  { const L3 = (S.sp3d || await sp3dList()).filter(([k, n, la, lo]) => !isKR3d(la, lo)).concat([['deokso', '한국 3D 지도', 36.2, 127.9]]);   /* 12/12 3D 지도 핀 */
-    for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -11, y: -7, width: 22, height: 14, rx: 5, fill: '#fff', 'fill-opacity': .78, stroke: '#e4576e', 'stroke-opacity': .6, 'stroke-width': 1 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '3D 지도 · ' + n; g.addEventListener('click', () => { open3D(k + '-b'); }); pins.push({ ll: [lo, la], g }); } }
+  { const L3 = (S.sp3d || await sp3dList()).filter(([k, n, la, lo]) => !isKR3d(la, lo)).concat([['deokso', '한국 준준지도', 36.2, 127.9]]);   /* 12/12 3D 지도 핀 */
+    for (const [k, n, la, lo] of L3) { const g = mk('g', { class: 'gl-pin gl-3d' }, gP); mk('rect', { x: -11, y: -7, width: 22, height: 14, rx: 5, fill: '#fff', 'fill-opacity': .78, stroke: '#e4576e', 'stroke-opacity': .6, 'stroke-width': 1 }, g); const t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'gl-3dt' }, g); t.textContent = '3D'; const tt = mk('title', {}, g); tt.textContent = '준준지도 · ' + n; g.addEventListener('click', () => { open3D(k + '-b'); }); pins.push({ ll: [lo, la], g }); } }
   const gL = mk('g'), labels = [...s.done, ...s.plan, { cc: 'KR', state: 'home' }].map(o => { const GLP = { KR: [123.2, 34.2], VN: [106.2, 21.6], TH: [98.6, 16.4], JP: [140.5, 38], AU: [134, -25], US: [-98.5, 39.5] };   // 겹치지 않게 손본 이름 위치 (경도, 위도)
     const f = S.geoWorld.features.find(f => f.properties.cc === o.cc), c = GLP[o.cc] || (f ? d3.geoCentroid(f) : (OV_PIN[o.cc] ? [OV_PIN[o.cc][1], OV_PIN[o.cc][0] - 4] : null)); if (!c) return null;
     const g = mk('g', { class: 'gl-cl ' + (o.state || '') }, gL); const a = mk('text', { 'text-anchor': 'middle', class: 'ko' }, g); a.textContent = f ? f.properties.n : (G_COUNTRY_KO[o.cc] || o.cc); const b = mk('text', { 'text-anchor': 'middle', y: 13, class: 'en' }, g); b.textContent = regionEn(o.cc).toUpperCase(); return { c, g }; }).filter(Boolean);
@@ -4681,8 +4681,28 @@ function map3dLoad(hash) {
   try { if (hash != null && f.contentWindow.location.hash !== '#' + h) f.contentWindow.location.hash = h; } catch (e) { f.src = 'map/index.html?embed=1#' + h; }
 }
 function open3D(hash) { map3dLoad(hash || 'b'); navTo('map3d'); }
+/* 12/23 찾기 지도 ↔ 준준지도 전환: 보고 있던 위치·크기 그대로 */
+let JJAREA = null;
+async function jjAreas() { if (!JJAREA) { try { JJAREA = await (await fetch('map/areas.json')).json(); } catch { return []; } } return JJAREA; }
+const jjSpan = m => Math.max((m[2] - m[1]) * 111, (m[4] - m[3]) * 111 * Math.cos((m[1] + m[2]) / 2 * Math.PI / 180));
+async function toJJMap() {
+  const c = map.getCenter(), z = map.getZoom(), mpp = 156543 * Math.cos(c.lat * Math.PI / 180) / 2 ** z, km = Math.max(.35, map.getSize().y * mpp / 1000 / .728);   /* .728 = 준준지도 화면각(40도)에서 거리 대비 보이는 높이 */
+  const A = await jjAreas(), inn = A.filter(m => c.lat > m[1] && c.lat < m[2] && c.lng > m[3] && c.lng < m[4]).sort((a, b) => jjSpan(a) - jjSpan(b));
+  let pick = inn.find(m => km < Math.min(1.5 * jjSpan(m), .7 * Math.max(5.2, 1.3 * jjSpan(m)))) || (isKR3d(c.lat, c.lng) ? null : inn[inn.length - 1]);
+  if (!pick) { if (isKR3d(c.lat, c.lng)) pick = ['korea', 33, 38.6, 124.5, 131]; else { let bd = 60; for (const m of A) { const d = Math.hypot(((m[1] + m[2]) / 2 - c.lat) * 111, ((m[3] + m[4]) / 2 - c.lng) * 100); if (d < bd) { bd = d; pick = m; } } if (!pick) return toast('이 지역은 아직 준준지도가 없어요'); } }
+  const a = { a: 'cam', la: c.lat, lo: c.lng, km, d: [0, .78, .62] };
+  if (!inn.includes(pick) && pick[0] !== 'korea') { a.la = (pick[1] + pick[2]) / 2; a.lo = (pick[3] + pick[4]) / 2; }
+  const f = $('#map3d-frame'), h = pick[0] + '-b'; let cur = ''; try { cur = (f.contentWindow.location.hash || '').slice(1).replace(/-[bc]$/, ''); } catch (e) {}
+  if (cur === pick[0]) f.contentWindow.postMessage({ ft3d: 'cam', cam: a }, '*');
+  else { try { sessionStorage.setItem('ft3dAuto', JSON.stringify(a)); } catch (e) {} map3dLoad(h); }
+  navTo('map3d');
+}
+function fromJJMap(d) {
+  navTo('explore'); if (d.la == null) return;
+  setTimeout(() => { map.invalidateSize(); const mpp = d.km * 1000 * .728 / Math.max(200, map.getSize().y); map.setView([d.la, d.lo], Math.max(4, Math.min(18, Math.round(Math.log2(156543 * Math.cos(d.la * Math.PI / 180) / mpp))))); }, 120);
+}
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-m3]'); if (a) { e.preventDefault(); if (typeof closeSheet === 'function' && !$('#sheet').hidden) closeSheet(); open3D(a.dataset.m3); } });
-window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'open' && d.id) { location.hash = 'p-' + d.id; } });
+window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'open' && d.id) { location.hash = 'p-' + d.id; } if (d.ft3d === 'flat' && e.origin === location.origin) fromJJMap(d); });
 function showView(v) {
   const sheetState = v === 'map' ? 'peek' : v === 'list' ? '' : null;
   if (v === 'map' || v === 'list') v = 'explore';
@@ -4705,6 +4725,7 @@ function showView(v) {
 function bindOnce() {
   $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) navTo(b.dataset.view); };
   $('#mobile-nav').onclick = e => { const b = e.target.closest('button'); if (b) navTo(b.dataset.view); };
+  { const t = $('#map-mode'); if (t) t.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m === 'jj') toJJMap(); }; }
   $('#set-btn').onclick = () => navTo('settings');   /* 11/08 설정 → 오른쪽 위 ⚙ */
   $('#base-btn').onclick = e => { e.stopPropagation(); baseMenu(e.currentTarget); };
   $('#base-chip').onclick = e => { e.stopPropagation(); baseMenu(e.currentTarget); };

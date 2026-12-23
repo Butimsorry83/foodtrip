@@ -1597,3 +1597,9 @@ body.tm-full-on { overflow: hidden; }
 .d-foot .nav3 a.m3, .acts a.m3 { background: #1f7a6b; color: #fff; border-color: #1f7a6b; }
 .acts a.m3 { display: inline-flex; align-items: center; justify-content: center; }
 .popcard .acts.has3d { grid-template-columns: repeat(4, 1fr); }
+
+/* 12/23 찾기 지도 ↔ 준준지도 전환 */
+.map-mode { position: absolute; z-index: 1001; left: calc(460px + (100% - 460px) / 2); top: 18px; transform: translateX(-50%); display: flex; gap: 3px; padding: 4px; border-radius: 14px; background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.16); }
+.map-mode button { border: 0; background: none; border-radius: 11px; padding: 9px 16px; font: 700 calc(14px * var(--fz, 1)) var(--font, inherit); color: var(--text-2, #4a4a4a); white-space: nowrap; cursor: pointer; }
+.map-mode button.on { background: #1f7a6b; color: #fff; }
+@media (max-width: 860px) { .map-mode { left: 50%; top: calc(72px + env(safe-area-inset-top, 0px)); } .map-mode button { padding: 9px 14px; } }

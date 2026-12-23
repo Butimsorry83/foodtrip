@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
 <link rel="stylesheet" href="tokens.css?v=20261209b">
-<link rel="stylesheet" href="style.css?v=20261213a">
+<link rel="stylesheet" href="style.css?v=20261223a">
 </head>
 <body>
 <div id="app">
@@ -31,7 +31,7 @@
       <button data-view="trips">여행</button>
       <button data-view="food">음식</button>
       <button data-view="journal">발자취</button>
-      <button data-view="map3d">3D</button>
+      <button data-view="map3d">준준지도</button>
     </nav>
     <div class="search">
       <input id="q-hdr" type="search" placeholder="휴양지·식당·메뉴 검색" autocomplete="off">
@@ -52,6 +52,7 @@
   <main id="main" class="page">
     <div id="map"></div>
     <div id="map-top" class="map-top"><label class="mbox"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="q" type="search" placeholder="휴양지·맛집 검색" autocomplete="off"></label><button id="base-chip" class="base-chip"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--accent);stroke-width:2.4"><path d="M4 11 12 4l8 7v9H4Z"></path></svg><span id="base-chip-name">거점</span> ▾</button></div>
+    <div id="map-mode" class="map-mode" role="group" aria-label="지도 종류"><button class="on" data-m="flat">일반 지도</button><button data-m="jj">준준지도</button></div>
     <div id="fab" class="fab"><button id="fab-loc" title="내 위치"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg></button><button id="fab-km" class="mono" title="반경">km</button><button id="fab-add" class="rw" title="장소 추가" style="font-size:22px;font-weight:700">＋</button></div>
     <div id="km-pills" class="km-pills"><button data-km="10">10km</button><button data-km="30">30km</button><button data-km="60">60km</button></div>
     <aside id="panel">
@@ -81,7 +82,7 @@
   <!-- 기록 (우리 가족 기록 · 블로그형) -->
   <section id="view-journal" class="page"><div class="wrap" id="journal"></div></section>
   <!-- 12/12 3D 지도: 앱 안에서 열기 -->
-  <section id="view-map3d" class="page"><iframe id="map3d-frame" title="준준 TRIP 3D 지도" allow="fullscreen"></iframe></section>
+  <section id="view-map3d" class="page"><iframe id="map3d-frame" title="준준지도" allow="fullscreen"></iframe></section>
 
   <!-- 음식 (11/08 식당 기록 · 인스타/스크랩북) -->
   <section id="view-food" class="page"><div class="wrap" id="food"></div></section>
@@ -95,7 +96,7 @@
     <button data-view="trips"><svg class="i" viewBox="0 0 24 24"><path d="M3 15 21 8l-4 9-5-2-3 4v-5Z"></path></svg>여행</button>
     <button data-view="food"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M7 3v5"></path><path d="M17 21V3c-2 1-3 4-3 8h3"></path></svg>음식</button>
     <button data-view="journal"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z"></path><path d="M4 19V5M9 8h6M9 12h4"></path></svg>발자취</button>
-    <button data-view="map3d"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9Z"></path><path d="M4 7.5 12 12l8-4.5M12 12v9"></path></svg>3D</button>
+    <button data-view="map3d"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9Z"></path><path d="M4 7.5 12 12l8-4.5M12 12v9"></path></svg>준준지도</button>
 
   </nav>
   <div id="sheet" class="sheet" hidden>
@@ -106,6 +107,6 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/leaflet.markercluster.js"></script>
-<script src="app.js?v=20261213a"></script>
+<script src="app.js?v=20261223a"></script>
 </body>
 </html>
