@@ -2425,7 +2425,7 @@ function renderTrips() {
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'back') { S.trip = null; renderTrips(); }
-    if (b.dataset.act === 'jjsim') { simJJ({ title: tripName(t), back: 'trip', L: tripStops(t) }); return; }
+    if (b.dataset.act === 'jjsim') { simJJ({ title: tripName(t), back: 'trip', T: t }); return; }
     if (b.dataset.act === 'region') { S.region = region; S.scope = 'all'; renderRegionChips(); renderList(); showView('explore'); fitToVisible(); }
     if (b.dataset.day != null) { S.tripDay = +b.dataset.day; renderTrips(); }
     if (b.dataset.go) openDetail(b.dataset.go);
@@ -4795,17 +4795,47 @@ async function toJJMap() {
   navTo('map3d');
 }
 /* 12/23 여행 계획 → 준준지도에서 일정 따라가 보기 */
+const JJQ = { segs: null, i: 0, sim: null };
+/* 12/24 여러 지도에 걸친 여행: 이어진 일정끼리 지도별로 묶어 차례로 넘어감 */
 async function simJJ(sim) {
+  if (sim.T) { await llLoad(); sim.L = tripStops(sim.T); delete sim.T; }
   const P = sim.L; if (P.length < 2) return toast('지도 위치가 있는 일정이 2곳 이상 있어야 해요');
-  const A = await jjAreas(), la = P.map(p => p.la), lo = P.map(p => p.lo), a0 = Math.min(...la), a1 = Math.max(...la), o0 = Math.min(...lo), o1 = Math.max(...lo);
-  const hit = A.filter(m => a0 > m[1] && a1 < m[2] && o0 > m[3] && o1 < m[4]).sort((a, b) => jjSpan(a) - jjSpan(b))[0], kr = P.every(p => isKR3d(p.la, p.lo));
-  if (!hit && !kr) return toast('이 지역은 아직 준준지도가 없어요');
-  const k = hit ? hit[0] : 'korea', f = $('#map3d-frame'), a = { a: 'sim', ...sim }; let cur = ''; try { cur = (f.contentWindow.location.hash || '').slice(1).replace(/-[bc]$/, ''); } catch (e) {}
-  if (cur === k) f.contentWindow.postMessage({ ft3d: 'sim', sim: a }, location.origin); else { try { sessionStorage.setItem('ft3dAuto', JSON.stringify(a)); } catch (e) {} map3dLoad(k + '-b'); }
-  $('#sheet').hidden = true; showView('map3d');
+  const A = await jjAreas(), inn = (m, p) => p.la > m[1] && p.la < m[2] && p.lo > m[3] && p.lo < m[4], small = (a, b) => jjSpan(a) - jjSpan(b);
+  const hit = A.filter(m => P.every(p => inn(m, p))).sort(small)[0], kr = p => isKR3d(p.la, p.lo), dist = (a, b) => Math.hypot((a.la - b.la) * 111, (a.lo - b.lo) * 111 * Math.cos((a.la + b.la) / 2 * Math.PI / 180));
+  let segs = []; const miss = new Set();
+  if (hit) segs = [{ k: hit[0], L: P }]; else if (P.every(kr)) segs = [{ k: 'korea', L: P }];
+  else {
+    for (let i = 0; i < P.length;) {
+      if (kr(P[i])) { let j = i; while (j < P.length && kr(P[j])) j++; const L = P.slice(i, j), uq = new Set(L.map(p => p.la + ',' + p.lo)).size, m = uq > 1 && A.filter(m => L.every(p => inn(m, p))).sort(small)[0]; const lk = segs[segs.length - 1], kk = m ? m[0] : 'korea'; if (lk && lk.kr && (lk.k === 'korea' || lk.k === kk)) lk.L.push(...L), lk.k = 'korea'; else segs.push({ k: kk, L, kr: 1 }); i = j; continue; }
+      let best = null; for (const m of A) { if (!inn(m, P[i])) continue; let j = i; while (j < P.length && inn(m, P[j])) j++; if (!best || j > best.j || (j === best.j && jjSpan(m) < jjSpan(best.m))) best = { m, j }; }
+      if (!best) { if (!/공항/.test(P[i].n)) miss.add(P[i].n); i++; continue; }
+      const last = segs[segs.length - 1]; if (last && last.k === best.m[0]) last.L.push(...P.slice(i, best.j)); else segs.push({ k: best.m[0], L: P.slice(i, best.j) }); i = best.j;
+    }
+    if (!segs.some(s => !s.kr)) return toast('이 지역은 아직 준준지도가 없어요');
+  }
+  const NM = Object.fromEntries((await sp3dList()).map(([k, n]) => [k, n])); NM.korea = '한국';
+  segs.forEach((s, i) => { const a = segs[i - 1], b = segs[i + 1]; s.nm = NM[s.k] || s.L[0].n; if (a) { const d = dist(a.L[a.L.length - 1], s.L[0]); s.intro = `${d > 250 ? '✈️' : '🚗'} ${a.L[a.L.length - 1].n} → ${s.L[0].n} · 약 ${Math.round(d).toLocaleString()}km`; } if (b) { const d = dist(s.L[s.L.length - 1], b.L[0]); s.nx = `${d > 250 ? '✈️' : '🚗'} ${NM[b.k] || b.L[0].n}`; } });
+  if (miss.size) toast(`준준지도가 없는 곳은 건너뛰어요: ${[...miss].slice(0, 4).join(', ')}`);
+  JJQ.sim = sim; JJQ.segs = segs; jjSeg(0); $('#sheet').hidden = true; showView('map3d');
 }
+function jjSeg(i) {
+  const s = JJQ.segs && JJQ.segs[i]; if (!s) return; JJQ.i = i; const { L, ...o } = JJQ.sim, f = $('#map3d-frame');
+  const a = { a: 'sim', ...o, L: s.L, seg: JJQ.segs.length > 1 ? { i, n: JJQ.segs.length, nm: s.nm, intro: s.intro || '', nx: s.nx || '' } : null }; let cur = ''; try { cur = (f.contentWindow.location.hash || '').slice(1).replace(/-[bc]$/, ''); } catch (e) {}
+  if (cur === s.k) f.contentWindow.postMessage({ ft3d: 'sim', sim: a }, location.origin); else { try { sessionStorage.setItem('ft3dAuto', JSON.stringify(a)); } catch (e) {} map3dLoad(s.k + '-b'); }
+}
+window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'simNext' && e.origin === location.origin) jjSeg(d.i); });
+/* 여행 기록에 자주 나오는 공항 위치 */
+const AIRP = [[/인천/, '인천공항', 37.4602, 126.4407], [/김해|부산/, '김해공항', 35.1795, 128.9382], [/김포/, '김포공항', 37.5587, 126.7945], [/제주/, '제주공항', 33.5071, 126.4929], [/괌|GUAM/i, '괌 국제공항', 13.4834, 144.797], [/수완나품|방콕/, '수완나품 공항', 13.69, 100.7501], [/돈므?앙|돈무앙/, '돈므앙 공항', 13.9126, 100.6068], [/깜란|캄란|나트랑/, '깜란 국제공항', 11.9982, 109.2193], [/노이바이|하노이/, '노이바이 공항', 21.2187, 105.8042], [/다낭/, '다낭 국제공항', 16.0439, 108.1994], [/시드니/, '시드니 공항', -33.9399, 151.1753]];
+const airAt = it => { const s = `${it.place || ''} ${it.activity || ''}`; if (!/공항|출국|입국|이륙|착륙/.test(s)) return null; const r = AIRP.find(a => a[0].test(it.place || '')) || AIRP.find(a => a[0].test(it.activity || '')); return r && { name: r[1], lat: r[2], lng: r[3] }; };
+let JJLL = null;
+async function llLoad() { if (!JJLL) { try { JJLL = await (await fetch('map/marks_ll.json')).json(); } catch { JJLL = []; } } await sp3dList(); return JJLL; }
+const kmAB = (a, b) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 111 * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180));
+/* 해외 여행: 도시 둘레 250km 안의 이름만 인정(다른 나라 식당으로 잘못 이어지지 않게) */
+const cityLL = t => { if (!t.country || t.country === 'KR' || !t.city) return null; const c = (S.sp3d || []).find(([k, n]) => n.includes(t.city)); return c ? [c[2], c[3]] : null; };
+const nameAt = (it, c0) => { if (!JJLL || !c0) return null; const z = s => (s || '').toLowerCase().replace(/[\s'’.]+/g, ''), pl = z(it.place), tx = pl + '|' + z(it.activity); let b = null; for (const [k, n, la, lo] of JJLL) { const q = z(n); if (q.length < 3 || !tx.includes(q) || kmAB([la, lo], c0) > 250) continue; const w = q.length + (pl.includes(q) ? 40 : 0); if (!b || w > b.w) b = { w, name: n, lat: la, lng: lo }; } return b; };
+const homeAt = it => /^(덕소|집|우리 ?집|자택)$/.test((it.place || '').trim()) ? (S.db.bases || []).find(x => x.id === 'b_home') : null;
 const planStops = plan => plan.days.flatMap((d, di) => d.items.filter(it => it.kind !== 'move').map(it => { const p = it.place_id && placeById(it.place_id), ap = p && approxCoord(p), c = ap || (it.cand && hasCoord(it.cand) ? it.cand : it.kind === 'base' ? (plan.lodge && /숙소/.test(it.activity) ? plan.lodge : hasCoord(plan.home || S.base || {}) ? (plan.home || S.base) : null) : null); return c && { n: (p && p.name) || (it.cand && it.cand.name) || it.place || it.activity || '', la: +c.lat, lo: +c.lng, it: { day: `D${di + 1}`, time: it.time || '', activity: it.activity || '', place: it.place || '', note: '' } }; }).filter(Boolean));
-const tripStops = t => t.items.filter(it => !/^이동/.test(it.activity || '')).map(it => { const base = /출발|귀가|복귀|숙소|체크인|체크아웃|공항/.test(it.activity || ''), m = it.place_id ? placeById(it.place_id) : (it.place && !base && matchPlace(it.place)), b = !m && base && !/공항/.test(it.activity || '') && S.db.bases.find(x => x.default_for === tripRegion(t)), c = m && hasCoord(m) ? m : b && hasCoord(b) ? b : null; return c && { n: c.name, la: +c.lat, lo: +c.lng, it: { day: it.day || '', time: it.time || '', activity: it.activity || '', place: it.place || '', note: it.note || '' } }; }).filter(Boolean);
+const tripStops = (t, c0 = cityLL(t)) => t.items.filter(it => !/^이동/.test(it.activity || '')).map(it => { const base = /출발|귀가|복귀|숙소|체크인|체크아웃|공항/.test(it.activity || ''), m = it.place_id ? placeById(it.place_id) : (it.place && !base && matchPlace(it.place)), b = !m && base && !/공항/.test(it.activity || '') && S.db.bases.find(x => x.default_for === tripRegion(t)), h = homeAt(it), q = airAt(it), nr = x => x && hasCoord(x) && (!c0 || kmAB([+x.lat, +x.lng], c0) < 250) ? x : null, d = c0 && nameAt(it, c0), c = h && hasCoord(h) ? { ...h, name: '우리 집 (덕소)' } : q ? q : (it.place_id && nr(m)) || d || nr(m) || (/출발|귀가|복귀/.test(it.activity || '') && c0 ? null : nr(b)); return c && { n: c.name, la: +c.lat, lo: +c.lng, it: { day: it.day || '', time: it.time || '', activity: it.activity || '', place: it.place || '', note: it.note || '' } }; }).filter(Boolean);
 function fromJJMap(d) {
   navTo('explore'); if (d.la == null) return;
   setTimeout(() => { map.invalidateSize(); const mpp = d.km * 1000 * .728 / Math.max(200, map.getSize().y); map.setView([d.la, d.lo], Math.max(4, Math.min(18, Math.round(Math.log2(156543 * Math.cos(d.la * Math.PI / 180) / mpp))))); }, 120);
