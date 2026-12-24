@@ -1631,7 +1631,7 @@ body.tm-full-on { overflow: hidden; }
 @media (max-width: 430px) { #mobile-nav button { font-size: calc(10.5px * var(--fz, 1)); letter-spacing: -.4px; } .rt-card { padding: 12px; } .rt-card .rt-md button, #view-home .rt-card .rt-md button { padding: 6px 7px; font-size: calc(12px * var(--fz, 1)); letter-spacing: -.3px; } .rt-f { gap: 5px; } .rt-f em { display: none; } .rt-card .rt-from, #view-home .rt-card .rt-from { padding: 0 8px; font-size: calc(13px * var(--fz, 1)); } .rt-card .rt-go, #view-home .rt-card .rt-go { padding: 0 12px; } }
 #view-home .rt-card button { color: var(--text-1) !important; } #view-home .rt-card .rt-md button { color: var(--text-2) !important; } #view-home .rt-card .rt-md button.on, #view-home .rt-card .rt-go { color: #fff !important; }
 /* 12/24 홈 길찾기 카드: 뒤 사진이 살짝 비치는 유리판, 글자는 진하게 (추천 목록은 불투명 유지) */
-.rt-card.ph, .rt-card.pc { background: color-mix(in srgb, var(--panel) 70%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.25); backdrop-filter: blur(12px) saturate(1.25); border: 1px solid color-mix(in srgb, var(--panel) 55%, transparent); }
+.rt-card.ph, .rt-card.pc { background: color-mix(in srgb, var(--panel) 76%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.25); backdrop-filter: blur(12px) saturate(1.25); border: 1px solid color-mix(in srgb, var(--panel) 55%, transparent); }
 .rt-card.ph { z-index: 6; }
 .rt-card:is(.ph, .pc) .rt-md, #view-home .rt-card:is(.ph, .pc) .rt-from, #view-home .rt-card:is(.ph, .pc) .rt-ch button { background: color-mix(in srgb, var(--panel) 62%, transparent); }
 .rt-card:is(.ph, .pc) .rt-f input { background: color-mix(in srgb, var(--panel) 80%, transparent); }

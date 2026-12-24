@@ -4725,7 +4725,7 @@ const rtBtn = (o, ico, cls = '') => `<button type="button" class="${cls}" data-r
 function rtCard(k) {
   const m = LS.get('rtMode', 'tr');
   return `<section class="rt-card ${k}" data-rt><div class="rt-h"><b>🧭 길찾기</b><div class="rt-md" role="group" aria-label="이동 방법">${RT_MODE.map(([v, t]) => `<button type="button" data-rm="${v}" class="${v === m ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    <form class="rt-f"><button type="button" class="rt-from" data-rf title="출발지 바꾸기">📍 <span>${esc(rtFromName())}</span> ▾</button><em>→</em><input type="search" placeholder="${k === 'pc' ? '어디로 갈까요? 역 · 장소 · 주소' : '도착지 (역·장소·주소)'}" autocomplete="off" aria-label="도착지"><button class="rt-go">길찾기</button></form>
+    <form class="rt-f"><button type="button" class="rt-from" data-rf title="출발지 바꾸기">📍 <span>${esc(rtFromName())}</span> ▾</button><em>→</em><input type="search" placeholder="${k === 'pc' ? '어디로 갈까요? 역 · 장소 · 주소' : '역 · 장소 · 주소'}" autocomplete="off" aria-label="도착지"><button class="rt-go">길찾기</button></form>
     <div class="rt-sg" hidden></div>
     <div class="rt-ch">${rtBtn(rtHome(), '🏠')}${rtBtn(RT_WORK, '🏢')}${rtRec().filter(o => o.k !== 'h' && o.n !== RT_WORK.n).slice(0, k === 'nav' ? 0 : 2).map(o => rtBtn(o, '🕘')).join('')}<button type="button" data-rs><i>🗺️</i><span>지하철 노선도</span></button></div></section>`;
 }
