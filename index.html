@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
 <link rel="stylesheet" href="tokens.css?v=20261209b">
-<link rel="stylesheet" href="style.css?v=20261223e">
+<link rel="stylesheet" href="style.css?v=20261224b">
 </head>
 <body>
 <div id="app">
@@ -53,7 +53,9 @@
   <main id="main" class="page">
     <div id="map"></div>
     <div id="map-top" class="map-top"><label class="mbox"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="q" type="search" placeholder="휴양지·맛집 검색" autocomplete="off"></label><button id="base-chip" class="base-chip"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--accent);stroke-width:2.4"><path d="M4 11 12 4l8 7v9H4Z"></path></svg><span id="base-chip-name">거점</span> ▾</button></div>
-    <div id="map-mode" class="map-mode" role="group" aria-label="지도 종류"><button class="on" data-m="flat">일반 지도</button><button data-m="jj">준준지도</button></div>
+    <div id="map-mode" class="map-mode" role="group" aria-label="지도 종류"><button class="on" data-m="flat">일반 지도</button><button data-m="jj">준준지도</button><button id="lay-btn" class="lay-btn" type="button" aria-label="지도 레이어" aria-expanded="false" aria-controls="lay-menu"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"></path><path d="m3 12.5 9 5 9-5"></path><path d="m3 17 9 5 9-5" opacity=".45"></path></svg></button>
+      <div id="lay-menu" class="lay-menu" hidden><div class="lay-grid"><button type="button" data-l="std"><i class="ly std"></i>일반</button><button type="button" data-l="sat"><i class="ly sat"></i>위성</button><button type="button" data-l="hyb"><i class="ly hyb"></i>위성+지명</button><button type="button" data-l="ter"><i class="ly ter"></i>지형</button><button type="button" data-l="bus"><i class="ly bus"></i>대중교통</button></div>
+        <p>지금 보는 곳을 구글지도로 열기</p><div class="lay-g"><button type="button" data-g="none">구글지도</button><button type="button" data-g="traffic">교통량</button><button type="button" data-g="transit">대중교통</button></div></div></div>
     <div id="fab" class="fab"><button id="fab-loc" title="내 위치"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg></button><button id="fab-km" class="mono" title="반경">km</button><button id="fab-add" class="rw" title="장소 추가" style="font-size:22px;font-weight:700">＋</button></div>
     <div id="km-pills" class="km-pills"><button data-km="10">10km</button><button data-km="30">30km</button><button data-km="60">60km</button></div>
     <aside id="panel">
@@ -110,6 +112,6 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/leaflet.markercluster.js"></script>
-<script src="app.js?v=20261224a"></script>
+<script src="app.js?v=20261224b"></script>
 </body>
 </html>

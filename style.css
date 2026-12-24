@@ -1631,3 +1631,27 @@ body.tm-full-on { overflow: hidden; }
 @media (max-width: 430px) { #mobile-nav button { font-size: calc(10.5px * var(--fz, 1)); letter-spacing: -.4px; } .rt-card { padding: 12px; } .rt-card .rt-md button, #view-home .rt-card .rt-md button { padding: 6px 7px; font-size: calc(12px * var(--fz, 1)); letter-spacing: -.3px; } .rt-f { gap: 5px; } .rt-f em { display: none; } .rt-card .rt-from, #view-home .rt-card .rt-from { padding: 0 8px; font-size: calc(13px * var(--fz, 1)); } .rt-card .rt-go, #view-home .rt-card .rt-go { padding: 0 12px; } }
 #view-home .rt-card button { color: var(--text-1) !important; } #view-home .rt-card .rt-md button { color: var(--text-2) !important; } #view-home .rt-card .rt-md button.on, #view-home .rt-card .rt-go { color: #fff !important; }
 @media (max-width: 430px) { .ph-top { gap: 5px; padding-left: 14px; padding-right: 12px; } .ph-top > img:first-child { width: 62px !important; } .ph-top > img:nth-child(2) { width: 98px !important; } }
+
+/* 지도 레이어 버튼·메뉴 (12/24) */
+.map-mode .lay-btn { padding: 0; width: 40px; display: grid; place-items: center; border-left: 1px solid rgba(0,0,0,.08); border-radius: 0 11px 11px 0; }
+.map-mode .lay-btn svg { width: 21px; height: 21px; }
+.map-mode .lay-btn[aria-expanded="true"] { color: #1f7a6b; }
+.lay-menu { position: absolute; top: calc(100% + 8px); right: 0; width: min(330px, calc(100vw - 24px)); padding: 12px; border-radius: 16px; background: var(--panel); box-shadow: 0 8px 26px rgba(0,0,0,.22); }
+.lay-menu[hidden] { display: none; }
+.lay-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.map-mode .lay-grid button { padding: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: calc(12px * var(--fz, 1)); font-weight: 600; letter-spacing: -.04em; }
+.map-mode .lay-grid button.on { background: none; color: #1f7a6b; font-weight: 800; }
+.lay-grid .ly { display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.lay-grid button.on .ly { border-color: #1f7a6b; }
+.ly.std { background: linear-gradient(115deg, transparent 44%, #ffd76a 44% 56%, transparent 56%), linear-gradient(35deg, transparent 60%, #fff 60% 68%, transparent 68%), linear-gradient(#cfe6c4 0 55%, #a9d3e8 55%); }
+.ly.sat { background: radial-gradient(circle at 30% 35%, #3f5f35 0 22%, transparent 23%), radial-gradient(circle at 70% 25%, #6d6a4d 0 18%, transparent 19%), linear-gradient(160deg, #4f6b3e 0 58%, #1d4259 58%); }
+.ly.hyb { background: linear-gradient(115deg, transparent 46%, #ffe08a 46% 53%, transparent 53%), radial-gradient(circle at 30% 35%, #3f5f35 0 22%, transparent 23%), linear-gradient(160deg, #4f6b3e 0 58%, #1d4259 58%); }
+.ly.ter { background: repeating-radial-gradient(ellipse at 40% 45%, #c7b083 0 4px, #dccba4 4px 9px); }
+.ly.bus { background: linear-gradient(90deg, transparent 28%, #2f6fd0 28% 40%, transparent 40%), linear-gradient(0deg, transparent 45%, #1f9d61 45% 57%, transparent 57%), #f1efe8; }
+.lay-menu p { margin: 12px 0 6px; font-size: calc(12px * var(--fz, 1)); color: var(--text-3, #777); }
+.lay-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.map-mode .lay-g button { padding: 9px 0; font-size: calc(13px * var(--fz, 1)); background: var(--accent-soft, #f3efe4); }
+/* 위성사진은 다크모드·차분한 지도 필터에서 색을 뒤집지 않음 */
+#map.leaflet-container.is-photo .leaflet-tile-pane { filter: none !important; }
+@media (max-width: 860px) { .lay-menu { right: auto; left: 50%; transform: translateX(-50%); } }
+.map-mode:has(.lay-btn[aria-expanded="true"]) { z-index: 1010; }

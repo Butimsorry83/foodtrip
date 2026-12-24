@@ -350,12 +350,43 @@ function setSync(st) { const el = $('#sync'); el.className = 'sync ' + st; el.ti
 let map;
 function isDark() { const t = LS.get('theme', 'auto'); return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); }
 function tileUrl() { return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'; }   // CARTO가 키를 요구(2026)해 OSM 표준 타일로 교체 · 다크모드는 CSS 필터(style.css .dark-tiles)
+/* 지도 레이어(일반·위성·위성+지명·지형·대중교통) */
+const OSM_AT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/', ESRI_AT = 'Powered by Esri &middot; Esri, Maxar, Earthstar Geographics, and the GIS User Community';
+const TILES = {
+  std: { n: '일반', g: 'roadmap', l: () => [[tileUrl(), { maxZoom: 19, attribution: OSM_AT }]] },
+  sat: { n: '위성', g: 'satellite', l: () => [[ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: ESRI_AT }]] },
+  hyb: { n: '위성+지명', g: 'satellite', l: () => [[ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: ESRI_AT }], [ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, opacity: .75 }], [ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }]] },
+  ter: { n: '지형', g: 'terrain', l: () => [['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, maxNativeZoom: 17, attribution: OSM_AT + ', SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' }]] },
+  bus: { n: '대중교통', g: 'roadmap', l: () => [['https://tile.memomaps.de/tilegen/{z}/{x}/{y}.png', { maxZoom: 19, maxNativeZoom: 18, attribution: OSM_AT + ' | <a href="https://memomaps.de/">memomaps.de</a> (CC-BY-SA)' }]] },
+};
+function setTiles(k) {
+  if (!TILES[k]) k = 'std';
+  (S.tileLays || []).forEach(l => map.removeLayer(l));
+  S.tileLays = TILES[k].l().map(([u, o]) => L.tileLayer(u, o).addTo(map)); S.tiles = S.tileLays[0]; S.lay = k;
+  map.getContainer().classList.toggle('is-photo', k === 'sat' || k === 'hyb');
+  let bad = 0; if (k !== 'std') S.tiles.on('tileerror', () => { if (++bad === 12 && S.lay === k) { toast(TILES[k].n + ' 지도를 불러오지 못해 일반 지도로 돌아갑니다'); setTiles('std'); } });
+  LS.set('maplayer', k); drawLayerMenu();
+}
+function drawLayerMenu() {
+  const m = $('#lay-menu'); if (!m) return;
+  m.querySelectorAll('button[data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === S.lay); b.setAttribute('aria-pressed', b.dataset.l === S.lay); });
+}
+function openGoogleLayer(layer) {
+  const c = map.getCenter(), b = TILES[S.lay] || TILES.std;
+  window.open(`https://www.google.com/maps/@?api=1&map_action=map&center=${c.lat.toFixed(6)},${c.lng.toFixed(6)}&zoom=${Math.round(map.getZoom())}&basemap=${b.g}&layer=${layer}`, '_blank', 'noopener');
+}
+function initLayerMenu() {
+  const bt = $('#lay-btn'), m = $('#lay-menu'); if (!bt || !m) return;
+  const show = v => { m.hidden = !v; bt.setAttribute('aria-expanded', v); };
+  bt.onclick = e => { e.stopPropagation(); show(m.hidden); };
+  m.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.l) { setTiles(b.dataset.l); show(false); } else if (b.dataset.g) { openGoogleLayer(b.dataset.g); show(false); } };
+  document.addEventListener('click', () => show(false)); map.on('movestart', () => show(false)); drawLayerMenu();
+}
 function initMap() {
   map = L.map('map', { zoomControl: false, attributionControl: true }).setView([36.5, 127.8], 7);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  S.tiles = L.tileLayer(tileUrl(), {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(map);
+  setTiles(LS.get('maplayer', 'std'));
   S.cluster = L.markerClusterGroup({ maxClusterRadius: 42, showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 13,
     iconCreateFunction: c => { const ms = c.getAllChildMarkers(); const sp = ms.filter(m => m.options.kind === 'spot').length; const n = ms.length;
       const sz = n >= 50 ? 64 : n >= 10 ? 48 : 40;
@@ -4804,6 +4835,7 @@ function showView(v) {
 function bindOnce() {
   $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) navTo(b.dataset.view); };
   $('#mobile-nav').onclick = e => { const b = e.target.closest('button'); if (b) navTo(b.dataset.view); };
+  initLayerMenu();
   { const t = $('#map-mode'); if (t) t.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m === 'jj') toJJMap(); }; }
   $('#set-btn').onclick = () => navTo('settings');   /* 11/08 설정 → 오른쪽 위 ⚙ */
   $('#base-btn').onclick = e => { e.stopPropagation(); baseMenu(e.currentTarget); };
