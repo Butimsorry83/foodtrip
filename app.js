@@ -4744,7 +4744,7 @@ document.addEventListener('submit', async e => { const c = e.target.closest?.('.
 function renderNav() {
   const row = o => `<button type="button" class="rt-row" data-rto="${esc(JSON.stringify(o))}"><i>${RT_ICO[o.k] || '📍'}</i><span><b>${esc(o.n)}</b><small>${esc(o.s || '')}</small></span><em>›</em></button>`, P = p => ({ n: p.name, la: +p.lat, lo: +p.lng, k: 'p', s: `${kindLabel(p)} · ${areaOf(p)}` });
   const kr = o => o.la > 33 && o.la < 38.7 && o.lo > 124.5 && o.lo < 131, rec = rtRec(), wish = S.db.places.filter(p => p.wish && hasCoord(p)).map(P).filter(kr).slice(0, 8), bs = S.db.bases.filter(b => b.lat && b.id !== 'b_home').map(b => ({ n: b.name, la: +b.lat, lo: +b.lng, k: 'b', s: '저장한 거점' })).filter(kr);
-  $('#view-nav').innerHTML = `<div class="rt-page"><h2>어디로 갈까요?</h2><p class="rt-sub">전국 지하철·버스·기차와 걷는 길, 자동차 길을 찾아 준준지도에서 가는 과정까지 보여줘요.</p>${rtCard('nav')}
+  $('#view-nav').innerHTML = `<div class="rt-page"><h2>어디로 갈까요?</h2><p class="rt-sub">전국 지하철·기차와 걷는 길, 자동차 길을 찾아 준준지도에서 가는 과정까지 보여줘요. 시내버스 번호는 카카오맵으로 바로 이어져요.</p>${rtCard('nav')}
     <div class="rt-cols" data-rt><div><h3>최근에 찾은 곳</h3>${rec.map(row).join('') || '<p class="help">찾은 곳이 여기에 쌓여요.</p>'}</div><div><h3>자주 가는 곳</h3>${[{ ...rtHome(), s: '거점' }, { ...RT_WORK, s: '고덕비즈밸리' }, ...bs].map(row).join('')}</div>${wish.length ? `<div><h3>★ 가고싶다</h3>${wish.map(row).join('')}</div>` : ''}</div></div>`;
 }
 /* 12/23 찾기 지도 ↔ 준준지도 전환: 보고 있던 위치·크기 그대로 */
