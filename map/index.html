@@ -526,7 +526,7 @@ function build(){FAMPICK.length=0;NIGHTM.length=0;NIGHTFX.length=0;window._CITYL
     let best=null,bd=Math.max(350,(X1-X0)/60);for(const o of L){if(o.go||o.p)continue;const dd=Math.hypot(o.x-x,o.y-y);if(dd<bd&&(o.t.includes(n.replace(/^\S+ /,'').slice(0,2))||dd<bd*.4)){bd=dd;best=o}}
     if(best){best.go=k+'-b';best.c=(best.c||'')+' go';best.t=best.t+' ›'}else L.push({x,y,z:40*(D.scale||1),t:n+' ›',c:'s go',go:k+'-b'})}}
   // 지역 이름표(우리 집·신라교역·부산 등)는 그 지역 3D로
-  if(!D.diorama){const RL=[[/우리 ?집|덕소/,'deokso'],[/신라교역|고덕/,'godeok'],[/출근길/,'commute'],[/부산 ?송도|송도해수욕장/,'busan'],[/제부도/,'jebu'],[/남해/,'namhae'],[/제주/,'jeju']];for(const o of L){if(o.go||o.p||!o.t)continue;const hit=RL.find(([re,k])=>k!==region&&re.test(o.t));if(hit){o.go=hit[1]+'-b';o.c=(o.c||'')+' go';o.t=o.t+' ›'}}}
+  if(!D.diorama){const RL=[[/우리 ?집|덕소/,'deokso',37.585,127.215,4],[/신라교역|고덕/,'godeok',37.566,127.165,4],[/출근길/,'commute',37.575,127.19,9],[/부산 ?송도|송도해수욕장/,'busan',35.07,129.02,8],[/제부도/,'jebu',37.168,126.62,5],[/남해/,'namhae',34.8,127.95,25],[/제주/,'jeju',33.38,126.55,50]],nearR=(o,la,lo,R)=>{/* 이름만 같고 멀리 있는 곳(부산지사·전북 고덕산 등)은 넘어가지 않게 */if(!pProj())return true;const q=pLL(o.x,o.y);return Math.hypot((q[0]-la)*111,(q[1]-lo)*89)<R};for(const o of L){if(o.go||o.p||!o.t)continue;const hit=RL.find(([re,k,la,lo,R])=>k!==region&&re.test(o.t)&&nearR(o,la,lo,R));if(hit){o.go=hit[1]+'-b';o.c=(o.c||'')+' go';o.t=o.t+' ›'}}}
   setLabels(L);
 }
 function roadsSimple(P){
