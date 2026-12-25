@@ -2999,7 +2999,7 @@ function renderSettings() {
       <button data-act="tone"><span style="flex:1;text-align:left">색 테마 · 글씨체<p class="cap3">${esc(TONES.find(x => x[0] === tonePref())[1])} · 밝기 ${themeTxt} · 글씨 ${esc(FONTS.find(x => x[0] === fontPref())[1])} · 크기 ${esc(FZ.find(x => x[0] === fzPref())[1])}</p></span><span class="tn-mini">${TONES.slice(0, 6).map(x => `<i style="background:${x[2]}"></i>`).join('')}</span><span class="cap">›</span></button><button data-act="theme"><span style="flex:1;text-align:left">다크모드</span><span class="cap">${themeTxt} ›</span></button>
     </div>
     <div class="gt">준준지도</div>
-    <div class="grp">${[['wxOn', '지금 날씨 표시', '지도 위쪽에 보고 있는 지역의 기온', true], ['wxFx', '비·눈 하늘 효과', '실제로 비나 눈이 오면 지도에도 내림 · 폰에서는 느려질 수 있음', false]].map(([k, n, t, d]) => `<button data-act="jjwx" data-k="${k}"><span style="flex:1;text-align:left">${n}<p class="cap3">${t} · 이 기기만</p></span><span class="tgl${jjMapOpt(k, d) ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`).join('')}</div>
+    <div class="grp">${[['wxOn', '지금 날씨 표시', '지도 오른쪽 위에 보고 있는 지역의 기온', true], ['wxFx', '비·눈 하늘 효과', '실제로 비나 눈이 오면 지도에도 내림 · 폰에서는 느려질 수 있음', false]].map(([k, n, t, d]) => `<button data-act="jjwx" data-k="${k}"><span style="flex:1;text-align:left">${n}<p class="cap3">${t} · 이 기기만</p></span><span class="tgl${jjMapOpt(k, d) ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`).join('')}</div>
     <div class="gt">소리 · 준준트립</div>
     <div class="grp">
       <button data-act="bgm"><span style="flex:1;text-align:left">배경 음악<p class="cap3">Sunny Highway · Sunny Morning Adventure 번갈아 · 성장 앨범은 Family Memory · 이 기기만</p></span><span class="tgl${bgmOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button>
