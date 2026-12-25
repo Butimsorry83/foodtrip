@@ -2779,6 +2779,10 @@ function openItemForm(t) {
   $('#if').addEventListener('click', e => { if (e.target.dataset.act === 'close') closeSheet(); });
 }
 
+/* 12/25 준준지도 설정(지도 화면의 ⚙ 설정과 같은 저장 칸 ft3dPlay) */
+const jjMapAll = () => { try { return JSON.parse(localStorage.getItem('ft3dPlay') || '{}'); } catch (e) { return {}; } };
+const jjMapOpt = (k, d) => jjMapAll()[k] ?? d;
+const jjMapSet = (k, v) => { try { localStorage.setItem('ft3dPlay', JSON.stringify({ ...jjMapAll(), [k]: v })); } catch (e) { } };
 /* ---------------- 설정 ---------------- */
 /* ---------------- 설정 (시안 09) ---------------- */
 const FAM_COLORS = ['#2f6fdb', '#e2557f', '#2e9d5b', '#f08a1c', '#8a4fd1', '#0f9ba8', '#c43c3c', '#8c7a2b', '#d45aa8', '#3d5a80', '#5b8c2a', '#b5651d'];   /* 11/06 테마와 상관없는 고정 색 — 지도 항로(혼자 간 여행)와 같은 색으로 바로 구분 */
@@ -2994,6 +2998,8 @@ function renderSettings() {
       <label class="st-import"><span style="flex:1;text-align:left">JSON 불러오기<p class="cap3">백업 파일로 전체 교체</p></span><span class="cap num">.json</span><input type="file" id="s-import" accept=".json" hidden></label>
       <button data-act="tone"><span style="flex:1;text-align:left">색 테마 · 글씨체<p class="cap3">${esc(TONES.find(x => x[0] === tonePref())[1])} · 밝기 ${themeTxt} · 글씨 ${esc(FONTS.find(x => x[0] === fontPref())[1])} · 크기 ${esc(FZ.find(x => x[0] === fzPref())[1])}</p></span><span class="tn-mini">${TONES.slice(0, 6).map(x => `<i style="background:${x[2]}"></i>`).join('')}</span><span class="cap">›</span></button><button data-act="theme"><span style="flex:1;text-align:left">다크모드</span><span class="cap">${themeTxt} ›</span></button>
     </div>
+    <div class="gt">준준지도</div>
+    <div class="grp">${[['wxOn', '지금 날씨 표시', '지도 위쪽에 보고 있는 지역의 기온', true], ['wxFx', '비·눈 하늘 효과', '실제로 비나 눈이 오면 지도에도 내림 · 폰에서는 느려질 수 있음', false]].map(([k, n, t, d]) => `<button data-act="jjwx" data-k="${k}"><span style="flex:1;text-align:left">${n}<p class="cap3">${t} · 이 기기만</p></span><span class="tgl${jjMapOpt(k, d) ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`).join('')}</div>
     <div class="gt">소리 · 준준트립</div>
     <div class="grp">
       <button data-act="bgm"><span style="flex:1;text-align:left">배경 음악<p class="cap3">Sunny Highway · Sunny Morning Adventure 번갈아 · 성장 앨범은 Family Memory · 이 기기만</p></span><span class="tgl${bgmOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button>
@@ -3028,6 +3034,7 @@ function renderSettings() {
     if (act === 'tone') return openTonePicker();
     if (act === 'season') pickMenu(b, [['auto', `자동 (지금은 ${seasonNow()})`, seasonPref() === 'auto'], ...['봄', '여름', '가을', '겨울'].map(x => [x, x, seasonPref() === x])], v => { LS.set('season', v); S.homeStale = true; renderSettings(); });
     if (act === 'trash') openTrash();
+    if (act === 'jjwx') { const k = b.dataset.k; jjMapSet(k, !jjMapOpt(k, k === 'wxOn')); return renderSettings(); }   /* 12/25 준준지도 날씨 */
     if (act === 'bgm') { LS.set('bgmOn', !bgmOn()); bgmOn() ? bgmPlay() : bgmPause(); return renderSettings(); }   /* 11/08 */
     if (act === 'jjjeju' || act === 'jjchar') return openJjPicker();
     if (act === 'gmclear') { const all = LS.get('gmBest', {}), who = [...new Set(Object.values(all).flatMap(o => Object.keys(o || {})))]; if (!who.length) return toast('지울 놀이 기록이 없어요');   /* 11/08 */
