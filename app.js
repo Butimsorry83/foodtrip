@@ -3634,7 +3634,7 @@ function loadD3() { if (window.d3?.geoOrthographic) return Promise.resolve(true)
 /* 12/12 3D 지도 연결: 3D가 만들어진 곳을 국내·세계·지구본 지도에 「3D」 핀으로 — 누르면 그 3D 지도로 */
 async function sp3dList() { if (S.sp3d) return S.sp3d; try { S.sp3d = await (await fetch('map/spots_ll.json?v=' + Date.now())).json(); } catch { S.sp3d = []; } return S.sp3d; }
 const isKR3d = (la, lo) => la > 33 && la < 39 && lo > 124 && lo < 132;
-const REG3D = [['commute', '덕소 · 고덕 출근길', 37.5815, 127.2131], ['seoul', '서울', 37.5665, 126.978], ['busan', '부산 송도·남포·영도', 35.076, 129.017], ['jebu', '제부도', 37.168, 126.62], ['namhae', '남해', 34.82, 127.95], ['jeju', '제주도', 33.36, 126.53]];
+const REG3D = [['commute', '덕소 · 고덕 (우리집·회사)', 37.5815, 127.2131], ['seoul', '서울', 37.5665, 126.978], ['busan', '부산 송도·남포·영도', 35.076, 129.017], ['jebu', '제부도', 37.168, 126.62], ['namhae', '남해', 34.82, 127.95], ['jeju', '제주도', 33.36, 126.53]];
 async function add3DLayer(map, mode) { const L3 = await sp3dList(); if (S.tmMap !== map) return;
   const go = k => { open3D(k + '-b'); };
   const icon = (big) => L.divIcon({ className: 'tm-3d' + (big ? ' big' : ''), iconSize: big ? [22, 14] : [18, 12], iconAnchor: mode === 'world' ? [-12, 30] : big ? [11, 7] : [9, 6], html: '3D' });   /* 12/12 연하게·작게 — 글 가리지 않게 */
