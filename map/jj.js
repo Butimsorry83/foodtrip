@@ -7269,7 +7269,7 @@ Object.assign(LMKS,{
    /* 현장 사무실 컨테이너 */for(let i=0;i<4;i++)for(let k=0;k<2;k++)Z.at(196+i*3.4,741-i*2,-31,H(196+i*3.4,741-i*2)+.3).t('al',bx(3,2.7,8,0,1.4+k*2.8,0)).c(0x2f6fb8,bx(3.1,.3,8.1,0,2.8+k*2.8,0));
    /* 가림 울타리 */const FN=[[206,719],[145,662],[107,628],[44,562],[-24,542],[-90,491]];const P=sm8(FN,1);for(let i=0;i<FN.length-1;i++){const p=FN[i],q=FN[i+1],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.round(l/2.4),an=Math.atan2(q[1]-p[1],q[0]-p[0])*180/PI;for(let k=0;k<n;k++){const x=lerp(p[0],q[0],(k+.5)/n),y=lerp(p[1],q[1],(k+.5)/n);if(i===2&&k<4)continue;Z.at(x,y,an,H(x,y)-.5).c(k%6===2?0x2f8f6a:0xeef1f0,bx(l/n-.04,3.6,.12,0,1.8,0)).c(0x9aa2a6,bx(l/n,.12,.18,0,3.6,0))}}
    dr8(g,[[153,856],[158,852],[164,828],[178,806],[186,800],[180,792],[166,808],[156,834]],fy(.5),{c:0x2f62a8,po:-8,e:3})}
-  if(TR.length)LMKS._trees(g,TR,['oak']);if(FR.length)LMKS._trees(g,FR,['pine']);const DG=[];hu8(Z,9,[[141,880],[126,886],[150,884],[122,866]].map(([x,y])=>[x,y]),fy(.4));Z.end()}
+  if(TR.length)LMKS._trees(g,TR,['oak']);if(FR.length)LMKS._trees(g,FR,['pine']);const DG=[];Z.end()}
 });
 
 /* ===== 12/27 국립아시아문화전당(땅속 광장) · 여주 세종대왕릉 — 카카오 위성사진 실측 배치 ===== */
