@@ -2339,8 +2339,9 @@ const KO_RGN = (() => { try { return new Intl.DisplayNames(['ko'], { type: 'regi
 function ccKo(cc) { return G_COUNTRY_KO[cc] || (S.geoWorld?.features.find(f => f.properties.cc === cc) || {}).properties?.n || (() => { try { const n = KO_RGN?.of(cc); return n && n !== cc ? n : null; } catch { return null; } })() || regionEn(cc); }   /* 11/07 지도 안 불러와도 한글 나라 이름 */
 function ccAt(lat, lng) { if (lat == null || !S.geoWorld) return ''; const f = S.geoWorld.features.find(f => geoHit(f.geometry, +lng, +lat)); return f ? f.properties.cc : ''; }
 function countryOptions(sel) {                                     // 나라 선택 (자주 + 전체 가나다)
-  const all = (S.geoWorld?.features || []).map(f => [f.properties.cc, f.properties.n]).filter(([c]) => c && c.length === 2).sort((a, b) => a[1].localeCompare(b[1], 'ko'));
-  const top = ['KR', 'VN', 'TH', 'GU', 'JP', 'AU', 'US'], ko = c => G_COUNTRY_KO[c] || (all.find(x => x[0] === c) || [])[1] || c;
+  const all = (S.geoWorld?.features || []).map(f => [f.properties.cc, f.properties.n]).filter(([c]) => c && c.length === 2); for (const c of ['NR', 'CK', 'MH', 'PW', 'FM', 'KI', 'TV', 'WS', 'TO', 'NU', 'TK', 'FJ', 'SB', 'VU', 'PG', 'PF', 'NC', 'SG', 'HK', 'MT', 'MU', 'SC', 'CV', 'GH', 'EC']) if (!all.some(x => x[0] === c)) all.push([c, ccKo(c)]);   /* 12/27 출장 섬나라 */
+  all.sort((a, b) => a[1].localeCompare(b[1], 'ko'));
+  const top = ['KR', 'VN', 'TH', 'GU', 'JP', 'AU', 'US'], ko = c => G_COUNTRY_KO[c] || (all.find(x => x[0] === c) || [])[1] || ccKo(c);
   if (sel && !top.includes(sel) && !all.some(x => x[0] === sel)) top.push(sel);
   return `<optgroup label="자주">${top.map(c => `<option value="${c}"${c === sel ? ' selected' : ''}>${esc(ko(c))}</option>`).join('')}</optgroup>${all.length ? `<optgroup label="전체 (가나다)">${all.filter(([c]) => !top.includes(c)).map(([c, n]) => `<option value="${c}"${c === sel ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}<option value="OTHER"${sel === 'OTHER' ? ' selected' : ''}>기타</option>`;
 }
