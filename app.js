@@ -1727,6 +1727,7 @@ async function shareLink(kind, id, title) {
   catch { prompt('링크 복사', url); }
 }
 function handleHash() {
+  if (location.hash === '#newbiz') { history.replaceState(null, '', location.pathname + location.search); showView('trips'); openTripForm('biz'); return; }   /* 12/27 준준지도 「아빠의 출장」 → 출장 추가 */
   const m = /^#([ptj])-(.+)$/.exec(location.hash || ''); if (!m) return;
   if (m[1] === 'j') { showView('journal'); return; }
   if (m[1] === 'p' && placeById(m[2])) { const p = placeById(m[2]); if (p.region !== S.region) { S.region = p.region; renderRegionChips(); renderTagChips(); renderList(); } openDetail(m[2]); }
@@ -3481,6 +3482,7 @@ function travelStats() {
 /* 11/07 아빠 출장: 해외 여행에 아빠 혼자만 있으면 = 아빠의 출장 */
 const dadName = () => familyNames().find(n => /아빠/.test(n)) || familyNames()[0];
 function isBiz(t) { if (!t || !t.country) return false; if (t.kind === 'biz') return true; if (t.kind === 'fam' || t.country === 'KR') return false; const w = tripWho(t); return w.length === 1 && w[0] === dadName(); }   /* 11/07 t.kind: 'biz' 출장 · 'fam' 가족 · 없음 = 자동(해외 + 아빠 혼자) */
+window.jjBiz = () => S.db.trips.filter(isBiz).map(t => ({ id: t.id, title: t.title, city: t.city, country: t.country, year: t.year, start: t.start, end: t.end, memo: t.memo, lat: t.lat, lng: t.lng }));   /* 12/27 준준지도가 읽는 아빠 출장 목록 */
 const tripDone = t => (dday(t) ?? -1) < 0;
 /* 11/07 배지 = 단계형 시리즈 (국내·해외·가족·기록·아빠 출장) — 단계 하나하나가 배지 1개 */
 function badgeSeries(s) {
@@ -4861,7 +4863,7 @@ function fromJJMap(d) {
   setTimeout(() => { map.invalidateSize(); const mpp = d.km * 1000 * .728 / Math.max(200, map.getSize().y); map.setView([d.la, d.lo], Math.max(4, Math.min(18, Math.round(Math.log2(156543 * Math.cos(d.la * Math.PI / 180) / mpp))))); }, 120);
 }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-m3]'); if (a) { e.preventDefault(); if (typeof closeSheet === 'function' && !$('#sheet').hidden) closeSheet(); open3D(a.dataset.m3); } });
-window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'open' && d.id) { location.hash = 'p-' + d.id; } if (d.ft3d === 'flat' && e.origin === location.origin) fromJJMap(d); if (d.ft3d === 'plan' && e.origin === location.origin) { showView(d.back === 'plan' ? 'trips' : 'trips'); if (d.back === 'plan') $('#sheet').hidden = false; } });
+window.addEventListener('message', e => { const d = e.data || {}; if (d.ft3d === 'open' && d.id) { location.hash = 'p-' + d.id; } if (d.ft3d === 'newbiz' && e.origin === location.origin) { showView('trips'); openTripForm('biz'); } if (d.ft3d === 'flat' && e.origin === location.origin) fromJJMap(d); if (d.ft3d === 'plan' && e.origin === location.origin) { showView(d.back === 'plan' ? 'trips' : 'trips'); if (d.back === 'plan') $('#sheet').hidden = false; } });
 function showView(v) {
   const sheetState = v === 'map' ? 'peek' : v === 'list' ? '' : null;
   if (v === 'map' || v === 'list') v = 'explore';
