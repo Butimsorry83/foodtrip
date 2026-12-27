@@ -1989,7 +1989,7 @@ function homeData() {
   const logs = S.db.places.flatMap(p => (p.visitLog || []).map(v => ({ p, v }))).sort((a, b) => (b.v.date || '').localeCompare(a.v.date || ''));
   const visited = S.db.places.filter(p => p.visits > 0).sort((a, b) => (b.visits || 0) - (a.visits || 0));
   const wish = S.db.places.filter(p => p.wish);
-  const trips = S.db.trips.slice().sort((a, b) => b.year - a.year);
+  const trips = S.db.trips.filter(t => !isBiz(t) || !tripDone(t)).sort((a, b) => b.year - a.year);   /* 12/27 다녀온 출장은 홈에서 뺌(여행 탭·발자취에 따로) */
   const totalVisits = S.db.places.reduce((n, p) => n + (p.visits || 0), 0);
   const fam = S.db.meta.family || {};
   const famName = (fam.names || []).length ? coreFamily().join('·') + '이네' : '우리 가족';
@@ -2384,13 +2384,13 @@ function renderTrips() {
   if (!S.trip) {                                                 // 08a 여행 목록
     const trips = S.db.trips.slice().sort((a, b) => (dday(b) ?? -9999) - (dday(a) ?? -9999) || b.year - a.year);
     const up = trips.find(t => (dday(t) ?? -1) >= 0) || trips[0];
-    const rest = trips.filter(t => t !== up);
+    const bizL = trips.filter(t => t !== up && isBiz(t)), rest = trips.filter(t => t !== up && !isBiz(t)), bizN = new Set(S.db.trips.filter(isBiz).map(t => t.grp || t.id)).size;   /* 12/27 출장은 아래 따로 모음 */
     const cover = t => { const { start, end, nights } = tripDates(t); const dd = dday(t);
-      return `<button class="tp-big" data-id="${t.id}" style="${tripCoverStyle(t)}"><span class="num k">${dd != null && dd >= 0 ? `D-${dd}` : t.year} · ${t.country === 'KR' ? '국내' : COUNTRY_EN[t.country] || t.country}${isBiz(t) ? ' · 💼 아빠의 출장' : ''}</span><span class="serif city">${esc(tripName(t))}</span><span class="sub">${start ? `${t.year}.${md(start)} – ${md(end)} · ${nights}박 ${nights + 1}일` : `${t.items.length}개 일정`}</span>
+      return `<button class="tp-big" data-id="${t.id}" style="${tripCoverStyle(t)}"><span class="num k">${dd != null && dd >= 0 ? `D-${dd}` : t.year} · ${t.country === 'KR' ? '국내' : COUNTRY_EN[t.country] || regionEn(t.country).toUpperCase()}${isBiz(t) ? ' · 💼 아빠의 출장' : ''}</span><span class="serif city">${esc(tripName(t))}</span><span class="sub">${t.ym ? ymTxt(t) : start ? `${t.year}.${md(start)} – ${md(end)} · ${nights}박 ${nights + 1}일` : `${t.items.length}개 일정`}</span>
         <span class="pills"><span>일정 ${t.items.length}</span><span>식당 ${tripRestCount(t)}</span></span>${t.country !== 'KR' ? `<img class="globe" src="${asset('assets/mark-globe.png')}" alt="">` : `<img class="stamp" src="${asset('assets/mark-stamp-white.png')}" alt="">`}</button>`; };
     const small = t => `<button class="tp-sm" data-id="${t.id}" style="${tripCoverStyle(t)}"><span class="num k">${t.year}${t.country === 'KR' ? ' · 국내' : ''}${isBiz(t) ? ' · 💼 출장' : ''}</span><span class="serif city">${esc(tripName(t))}</span>${(dday(t) ?? -1) < 0 ? `<img class="stamp" src="${asset('assets/mark-stamp-white.png')}" alt="">` : `<img class="globe" src="${asset('assets/mark-globe.png')}" alt="">`}</button>`;
     el.innerHTML = `<div class="tp-hd"><b>여행</b><button class="chip on rw" data-act="planner" style="height:36px">+ 새 여행</button></div>
-      <div class="tp-list">${up ? cover(up) : '<div class="help">아직 여행이 없습니다.</div>'}<div class="tp-grid">${rest.map(small).join('')}</div>
+      <div class="tp-list">${up ? cover(up) : '<div class="help">아직 여행이 없습니다.</div>'}<div class="tp-grid">${rest.map(small).join('')}</div>${bizL.length ? `<details class="tp-biz"${S.bizOpen ? ' open' : ''}><summary>💼 아빠의 출장 <b>${bizN}번</b></summary><div class="tp-bizl">${bizL.map(t => `<button data-id="${t.id}"><span>${esc(t.ym ? ymTxt(t) : t.start ? t.start.slice(0, 7).replace('-', '.') : String(t.year))}</span><b>${esc(tripName(t))}</b><small>${esc(ccKo(t.country))}</small></button>`).join('')}</div></details>` : ''}
       <div class="btns" style="margin:4px 0 0"><button class="rw" data-act="newtrip">＋ 지난 여행 간단 추가</button><button class="rw" data-act="newbiz">＋ 💼 출장 추가</button><button data-act="xlsxall">엑셀 내보내기</button><button class="rw" data-act="importtrip" title="준준 안내서 HTML · 여행 JSON">⇪ 일정 파일 가져오기</button><input type="file" id="ti-file" accept=".html,.htm,.json" hidden></div><p class="cap3 ti-hint">안내서 HTML이나 여행 JSON 파일을 이 화면에 끌어다 놓아도 추가됩니다</p></div>`;
     $('#ti-file').onchange = e => { importTripFile(e.target.files[0]); e.target.value = ''; };
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.id) { S.trip = S.db.trips.find(t => t.id === b.dataset.id); S.tripDay = 0; renderTrips(); focusTrip(); loadGeo().then(() => S.trip && tripTitle(S.trip)); } if (b.dataset.act === 'newtrip') openTripForm(); if (b.dataset.act === 'newbiz') openTripForm('biz'); if (b.dataset.act === 'planner') openPlanner(); if (b.dataset.act === 'xlsxall') exportXlsx(); if (b.dataset.act === 'importtrip') $('#ti-file').click(); };
@@ -2417,7 +2417,7 @@ function renderTrips() {
   }).join('');
   el.innerHTML = `
     <div class="tp-hero" style="${tripCoverStyle(t)}"><div class="tp-top"><button class="back" data-act="back">‹</button><div style="display:flex;gap:6px"><button class="pill" data-act="tshare">↗</button>${/url\(/.test(tripCoverStyle(t)) && !/trip-cover-/.test(tripCoverStyle(t)) ? '<button class="pill rw pill-pos" data-act="tpos" title="표지 보이는 위치">⌖</button>' : ''}<button class="pill rw" data-act="edit-trip">편집</button></div></div>
-      <div class="tp-title"><span class="serif">${esc(tripName(t))}</span><span class="num">${start ? `${md(start)}–${md(end)}` : t.year}${base ? ` · 거점 ${esc(base.name.replace(/\s*\(.*\)/, ''))}` : ''}</span></div></div>
+      <div class="tp-title"><span class="serif">${esc(tripName(t))}</span><span class="num">${t.ym ? ymTxt(t) : start ? `${md(start)}–${md(end)}` : t.year}${base ? ` · 거점 ${esc(base.name.replace(/\s*\(.*\)/, ''))}` : ''}</span></div></div>
     <div class="daytabs">${days.map((d, i) => { const m2 = d.match(/(\d{1,2})\/(\d{1,2})/); return `<button data-day="${i}" class="${i === S.tripDay ? 'on' : ''}">D${i + 1}<b class="num">${m2 ? `${m2[1].padStart(2, '0')}.${m2[2].padStart(2, '0')}` : esc(d)}</b></button>`; }).join('')}</div>
     ${tripPhotosHtml(t)}
     <div class="tl-wrap"${!(t.items || []).length ? ' style="display:none"' : ''}><div class="legend"><span class="chip"><i style="background:var(--cat-spot)"></i>휴양지</span><span class="chip"><i style="background:var(--cat-seafood)"></i>식사</span><span class="chip"><i class="dash"></i>이동</span></div>
@@ -2468,7 +2468,7 @@ function openTripEdit(t) {
     <div class="sublist">${t.items.map((it, i) => `<button type="button" data-del="${i}"><span class="mono" style="color:var(--text-2)">${esc(it.day || '')} ${esc(it.time || '')}</span><span style="flex:1;text-align:left;margin-left:8px">${esc(it.activity || '')}${it.place ? ' · ' + esc(it.place) : ''}</span><span>✕</span></button>`).join('')}</div>
     <div class="btns"><button class="primary">저장</button><button type="button" class="danger" data-act="deltrip">여행 삭제</button></div></form>`);
   const f = $('#tef');
-  f.addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); t.title = niceName(d.title); t.city = niceName(d.city); t.country = d.country.trim().toUpperCase(); t.year = +d.year; if ('via' in d) { const a = viaParse(d.via), b = viaParse(d.viaBack); if (a.ok.length) t.via = a.ok; else delete t.via; if (d.viaBack.trim()) t.viaBack = b.ok; else delete t.viaBack; const bad = [...a.bad, ...b.bad]; if (bad.length) setTimeout(() => toast(`모르는 공항: ${bad.join(', ')} — 공항 코드(예: IST)로 넣어주세요`, 4000), 300); }   /* 11/07 경유 */ if (!t.items.length) { t.cover = niceName(d.cover || '') || null; if ('en' in d) { const e = (d.en || '').trim(); if (e) t.en = e; else delete t.en; } if ('kind' in d) { if (d.kind) t.kind = d.kind; else delete t.kind; }   /* 11/07 여행 종류 */   /* 11/07 영문 제목 직접 */ if (d.start) { t.start = d.start; t.end = d.end && d.end >= d.start ? d.end : d.start; t.year = +d.start.slice(0, 4); } } markDirty(); closeSheet(); renderTrips(); });
+  f.addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); t.title = niceName(d.title); t.city = niceName(d.city); t.country = d.country.trim().toUpperCase(); t.year = +d.year; if ('via' in d) { const a = viaParse(d.via), b = viaParse(d.viaBack); if (a.ok.length) t.via = a.ok; else delete t.via; if (d.viaBack.trim()) t.viaBack = b.ok; else delete t.viaBack; const bad = [...a.bad, ...b.bad]; if (bad.length) setTimeout(() => toast(`모르는 공항: ${bad.join(', ')} — 공항 코드(예: IST)로 넣어주세요`, 4000), 300); }   /* 11/07 경유 */ if (!t.items.length) { t.cover = niceName(d.cover || '') || null; if ('en' in d) { const e = (d.en || '').trim(); if (e) t.en = e; else delete t.en; } if ('kind' in d) { if (d.kind) t.kind = d.kind; else delete t.kind; }   /* 11/07 여행 종류 */   /* 11/07 영문 제목 직접 */ if (d.start) { if (t.ym && (d.start !== t.start || (d.end && d.end !== t.end))) delete t.ym;   /* 정확한 날짜를 넣으면 */ t.start = d.start; t.end = d.end && d.end >= d.start ? d.end : d.start; t.year = +d.start.slice(0, 4); } } markDirty(); closeSheet(); renderTrips(); });
   f.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'close') closeSheet(); if (b.dataset.del != null) { t.items.splice(+b.dataset.del, 1); markDirty(); openTripEdit(t); } if (b.dataset.act === 'deltrip') { if (b.dataset.c) { trashPut('trip', t); S.db.trips = S.db.trips.filter(x => x !== t); markDirty(); closeSheet(); S.trip = null; renderTrips(); } else { b.dataset.c = 1; b.textContent = '정말 삭제? (다시 클릭)'; } } });
 }
 // 안내서 스킬(trip-guide-html)용 JSON 내보내기
@@ -2624,15 +2624,19 @@ function focusTrip() {
 /* ---------------- 지난 여행 간단 기록 (기간·동네·사진만) + 여행 사진 ---------------- */
 /* ---------------- 기록 ↔ 여행 묶기 (기간이 있는 기록 → 간편 여행) ---------------- */
 const isoD = d => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : null;
+const ymTxt = t => t.ym && t.start ? `${t.start.slice(0, 4)}.${t.start.slice(5, 7)}` : '';   /* 12/27 날짜 모르고 연·월만 아는 여행 */
+const grpOf = t => t.grp ? S.db.trips.filter(x => x.grp === t.grp).sort((a, b) => (a.seq || 0) - (b.seq || 0)) : [t];   /* 12/27 한 번에 여러 나라를 돈 출장 */
+const grpPrev = t => { const g = grpOf(t), i = g.indexOf(t); return i > 0 && g[i - 1].lat != null ? g[i - 1] : null; };
+const grpLast = t => { const g = grpOf(t); return g[g.length - 1] === t; };
 function tripRange(t) { const { start, end } = tripDates(t); return start ? [isoD(start), isoD(end || start)] : null; }
 const dAdd = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoD(d); };
 /* 11/05 대륙: 같은 기간 여러 나라 → 표지에 대륙 (이탈리아+스위스 → 유럽) */
-const CONT = { EU: ['유럽', 'Europe', 'IT FR ES PT DE CH AT NL BE LU GB IE IS NO SE FI DK PL CZ SK HU SI HR BA RS ME MK AL GR BG RO MT MC SM VA LI EE LV LT UA BY MD CY AD XK'], SEA: ['동남아시아', 'Southeast Asia', 'VN TH LA KH MM MY SG ID PH BN TL'], EA: ['동아시아', 'East Asia', 'JP CN TW HK MO MN KR KP'], SA: ['남아시아', 'South Asia', 'IN NP LK BD BT MV PK'], CAS: ['중앙아시아', 'Central Asia', 'KZ UZ KG TJ TM AF'], ME: ['중동', 'Middle East', 'AE QA SA OM KW BH IL PS JO LB SY TR IR IQ YE GE AM AZ'], NA: ['북미', 'North America', 'US CA'], LA: ['중남미', 'Latin America', 'MX GT BZ HN SV NI CR PA CU JM DO HT PR BS BB TT BR AR CL PE BO CO EC VE UY PY GY SR'], OC: ['오세아니아', 'Oceania', 'AU NZ FJ PG GU MP PW PF NC WS TO VU SB FM MH KI NR TV'], AF: ['아프리카', 'Africa', 'GH NG KE TZ ZA EG MA TN DZ LY ET UG RW SN CI CM ZM ZW MZ MG NA BW AO CD CG GA ML NE BF TD SD SS SO DJ ER MW LS SZ MU SC CV GM GN GW SL LR TG BJ MR CF GQ ST KM'] };
+const CONT = { EU: ['유럽', 'Europe', 'IT FR ES PT DE CH AT NL BE LU GB IE IS NO SE FI DK PL CZ SK HU SI HR BA RS ME MK AL GR BG RO MT MC SM VA LI EE LV LT UA BY MD CY AD XK'], SEA: ['동남아시아', 'Southeast Asia', 'VN TH LA KH MM MY SG ID PH BN TL'], EA: ['동아시아', 'East Asia', 'JP CN TW HK MO MN KR KP'], SA: ['남아시아', 'South Asia', 'IN NP LK BD BT MV PK'], CAS: ['중앙아시아', 'Central Asia', 'KZ UZ KG TJ TM AF'], ME: ['중동', 'Middle East', 'AE QA SA OM KW BH IL PS JO LB SY TR IR IQ YE GE AM AZ'], NA: ['북미', 'North America', 'US CA'], LA: ['중남미', 'Latin America', 'MX GT BZ HN SV NI CR PA CU JM DO HT PR BS BB TT BR AR CL PE BO CO EC VE UY PY GY SR'], OC: ['오세아니아', 'Oceania', 'AU NZ FJ PG GU MP PW PF NC WS TO VU SB FM MH KI NR TV CK NU TK PF WF AS'], AF: ['아프리카', 'Africa', 'GH NG KE TZ ZA EG MA TN DZ LY ET UG RW SN CI CM ZM ZW MZ MG NA BW AO CD CG GA ML NE BF TD SD SS SO DJ ER MW LS SZ MU SC CV GM GN GW SL LR TG BJ MR CF GQ ST KM'] };
 const CC_CONT = Object.fromEntries(Object.entries(CONT).flatMap(([k, [, , l]]) => l.split(' ').map(c => [c, k])));
 const contOf = cc => CC_CONT[cc] || null;
 const sameTripArea = (a, b) => a === b || (a !== 'KR' && b !== 'KR' && !!contOf(a) && contOf(a) === contOf(b));   /* 같은 나라 또는 같은 대륙(해외) */
 function tripFor(country, a, z, slack = 2, ex = null) {   /* 11/05 1~2일 오타까지 묶음 · ex = 빼고 찾을 여행 id */      // 같은 나라(대륙) · 날짜가 겹치는 여행
-  return S.db.trips.find(t => { if (t.id === ex || !sameTripArea(t.country, country)) return false; const r = tripRange(t); return r && !(dAdd(r[1], slack) < a || dAdd(r[0], -slack) > z); });
+  return S.db.trips.find(t => { if (t.ym || t.id === ex || !sameTripArea(t.country, country)) return false; const r = tripRange(t); return r && !(dAdd(r[1], slack) < a || dAdd(r[0], -slack) > z); });
 }
 function tripOthers(t, v) { return S.db.places.flatMap(p => (p.visitLog || []).filter(x => x !== v && x.id !== v.id && x.trip === t.id)); }   /* 이 기록 말고 그 여행에 묶인 기록 */
 function tieVisitTrip(p, v) {   /* 기록을 여행에 연결 (없으면 간편 여행 생성) → 여행 · 11/06 날짜를 바꿔 다시 저장하면 맞는 여행으로 옮기고 빈 자동 여행은 지움 */
@@ -2654,7 +2658,7 @@ function tieVisitTrip(p, v) {   /* 기록을 여행에 연결 (없으면 간편 
   return t;
 }
 function tripVisits(t) {                                            // 여행 기간·나라에 해당하는 기록들
-  const r = tripRange(t), sl = t.country === 'KR' ? 0 : 2; return S.db.places.flatMap(p => (p.visitLog || []).filter(v => v.trip === t.id || (r && v.date && !(v.trip && v.trip !== t.id && S.db.trips.some(x => x.id === v.trip)) && sameTripArea(p.country || 'KR', t.country) && (v.dateEnd && v.dateEnd > v.date ? v.dateEnd : v.date) >= dAdd(r[0], -sl) && v.date <= dAdd(r[1], sl) && (t.country !== 'KR' || v.trip === t.id || (t.items || []).some(i => i.place_id === p.id)))).map(v => ({ p, v })));
+  const r = t.ym ? null : tripRange(t), sl = t.country === 'KR' ? 0 : 2; return S.db.places.flatMap(p => (p.visitLog || []).filter(v => v.trip === t.id || (r && v.date && !(v.trip && v.trip !== t.id && S.db.trips.some(x => x.id === v.trip)) && sameTripArea(p.country || 'KR', t.country) && (v.dateEnd && v.dateEnd > v.date ? v.dateEnd : v.date) >= dAdd(r[0], -sl) && v.date <= dAdd(r[1], sl) && (t.country !== 'KR' || v.trip === t.id || (t.items || []).some(i => i.place_id === p.id)))).map(v => ({ p, v })));
 }
 function tripAllPhotos(t) {                                         // 여행 사진 + 그 여행 기록 사진 (복사 없이 모아 보기)
   const seen = new Set(), out = [];
@@ -2750,7 +2754,7 @@ function tripScrap(t, ps, vs) {   /* 11/06 여행 사진 스크랩북 — 표지
   const idx = new Map(ps.map((x, i) => [x.path, i])), ROT = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -3.5, 2];
   const pol = (path, k, cap) => idx.has(path) ? `<button class="sb-pol" data-tplb="${idx.get(path)}" style="--r:${ROT[k % 8]}deg"><span class="tape"></span><img src="${photoUrl(path)}" alt="" loading="lazy"><small class="hand">${esc(cap || '')}</small></button>` : '';
   const dd = d => (d || '').slice(5).replace('-', '.'), au = tripAuto(t);
-  const { start, end } = tripDates(t), dts = start ? `${start.getFullYear()}.${String(start.getMonth() + 1).padStart(2, '0')}.${String(start.getDate()).padStart(2, '0')}${end && +end !== +start ? ' — ' + String(end.getMonth() + 1).padStart(2, '0') + '.' + String(end.getDate()).padStart(2, '0') : ''}` : (t.year || '');
+  const { start, end } = tripDates(t), dts = t.ym ? ymTxt(t) : start ? `${start.getFullYear()}.${String(start.getMonth() + 1).padStart(2, '0')}.${String(start.getDate()).padStart(2, '0')}${end && +end !== +start ? ' — ' + String(end.getMonth() + 1).padStart(2, '0') + '.' + String(end.getDate()).padStart(2, '0') : ''}` : (t.year || '');
   const own = (t.photos || []).filter(x => idx.has(x.path));
   const cover = `<article class="sb-page tsb-cover"><div class="sb-top"><span class="sb-date num">${esc(dts)}</span><img class="sb-stamp" src="${asset('assets/mark-stamp.png')}" alt=""></div>
     <h2 class="sb-title hand">${esc(tripName(t))}</h2><p class="sb-sub">${esc(t.country === 'KR' ? (t.title || '') : [au?.many ? au.sub : enName(tripCity(t), t.country), ccKo(t.country)].filter(Boolean).join(' · '))}</p>
@@ -2767,7 +2771,7 @@ function tripScrap(t, ps, vs) {   /* 11/06 여행 사진 스크랩북 — 표지
 function tripPhotosHtml(t) {
   const ps = tripAllPhotos(t), noItems = !(t.items || []).length, vs = tripVisits(t);
   if (!ps.length && !noItems) return '';
-  return `<div class="tp-gal">${noItems ? `<div class="tp-simple"><b>${esc(t.title || tripCity(t))}</b><p class="cap">${esc([t.start ? t.start.replace(/-/g, '.') + (t.end && t.end !== t.start ? ' — ' + t.end.slice(5).replace('-', '.') : '') : t.year, tripCity(t), ccKo(t.country)].filter(Boolean).join(' · '))}</p>${t.memo ? `<p class="serif tp-memo">“${esc(t.memo)}”</p>` : ''}</div>` : ''}
+  return `<div class="tp-gal">${noItems ? `<div class="tp-simple"><b>${esc(t.title || tripCity(t))}</b><p class="cap">${esc([t.ym ? ymTxt(t) : t.start ? t.start.replace(/-/g, '.') + (t.end && t.end !== t.start ? ' — ' + t.end.slice(5).replace('-', '.') : '') : t.year, tripCity(t), ccKo(t.country)].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '))}</p>${t.memo ? `<p class="serif tp-memo">“${esc(t.memo)}”</p>` : ''}</div>` : ''}
     ${ps.length ? `<div class="seg tp-view"><button data-tpsb="0" class="${tpSb() ? '' : 'on'}">▦ 모아보기</button><button data-tpsb="1" class="${tpSb() ? 'on' : ''}">📒 스크랩북</button>${ps.length ? `<button data-tpost="${t.id}">💬 인스타${socOf('t:' + t.id).filter(c => c.k === 'c').length ? ' ' + socOf('t:' + t.id).filter(c => c.k === 'c').length : ''}</button>` : ''}</div>` + (tpSb() ? tripScrap(t, ps, vs) : `<div class="tp-ph">${ps.map((x, i) => `<button data-tplb="${i}" style="background-image:url('${photoUrl(x.path)}')"><small>${esc((x.date || '').slice(5).replace('-', '.'))}</small></button>`).join('')}</div>`) : '<div class="help">사진이 아직 없어요 — 아래 「📷 사진 추가」</div>'}
     ${vs.length ? `<div class="tp-vis"><span class="cap3">이 여행의 기록 ${vs.length}</span>${vs.sort((a, b) => (a.v.date || '').localeCompare(b.v.date || '')).map(({ p, v }) => `<button class="chip" data-go="${p.id}">${esc(p.name)} <small>${esc((v.date || '').slice(5).replace('-', '.'))}</small></button>`).join('')}</div>` : ''}</div>`;
 }
@@ -3211,7 +3215,7 @@ function openTripPost(t, opts = {}) {   /* 11/08 여행 사진 — 기존 인스
   const html = `<div class="jr-sheet${sb ? '' : ' post'}"><div class="hd"><button class="back" data-act="back">‹</button><div style="flex:1;min-width:0"><p class="cap3">여행 · 사진 ${list.length}</p><b>${ov ? '✈ ' : ''}${esc(tripName(t))}</b></div><div class="sb-tg"><button class="${sb ? '' : 'on'}" data-tps="0">▦ 인스타</button><button class="${sb ? 'on' : ''}" data-tps="1">✎ 스크랩북</button></div><button class="chip" data-act="tpgo">여행 화면</button></div>
     <div class="jr-feed">${sb ? `<div class="tp-gal tpo-sb">${aps.length ? tripScrap(t, aps, avs) : '<div class="help">사진이 아직 없어요</div>'}</div>${socialHtml('t:' + t.id)}` : `<article class="jr-card">
       <div class="jr-body"><button class="jr-place" data-act="tpgo">${urls[0] ? `<span class="tile"><img src="${urls[0]}" alt=""></span>` : ''}<span><b>${ov ? '✈ ' : ''}${esc(tripName(t))}</b><small>${esc(['여행', [tripCity(t), ov ? ccKo(t.country) : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</small></span><i>›</i></button>
-        ${bpHtml({ to: tripName(t), toCode: bpCode(tripCity(t) || tripName(t), t.country), toSub: [tripName(t), ov ? ccKo(t.country) : ''].filter(Boolean).join(' · '), date: r ? r[0].slice(2).replace(/-/g, '.') + (r[1] !== r[0] ? '~' + r[1].slice(5).replace('-', '.') : '') : String(t.year || ''), extraK: 'PHOTO', meal: list.length + '장', km: tripKm(t), memo: t.memo, who })}${socialHtml('t:' + t.id)}</div>
+        ${bpHtml({ to: tripName(t), toCode: bpCode(tripCity(t) || tripName(t), t.country), toSub: [tripName(t), ov ? ccKo(t.country) : ''].filter(Boolean).join(' · '), date: t.ym ? ymTxt(t) : r ? r[0].slice(2).replace(/-/g, '.') + (r[1] !== r[0] ? '~' + r[1].slice(5).replace('-', '.') : '') : String(t.year || ''), extraK: 'PHOTO', meal: list.length + '장', km: tripKm(t), memo: t.memo, who })}${socialHtml('t:' + t.id)}</div>
       ${urls.length || tvids.length ? `<div class="jr-phs">${routeStrip(tripName(t), tripKm(t))}${urls.length + tvids.length > 1 ? '<button class="jr-nav pv" data-pn="-1" title="이전 사진">‹</button><button class="jr-nav nx" data-pn="1" title="다음 사진">›</button>' : ''}${urls.map((u, k) => `<button class="jr-ph${k === 0 ? ' on' : ''}" data-k="${k}"><img src="${u}" alt="" loading="lazy">${k === 0 ? `<img class="stamp" src="${asset('assets/mark-stamp-white.png')}" alt="">` : ''}${urls.length + tvids.length > 1 ? `<span class="n">${k + 1}/${urls.length + tvids.length}</span>` : ''}</button>`).join('')}${vidSlides(tvids, urls.length, urls.length + tvids.length)}</div>` : ''}</article>`}</div></div>`;
   page ? (box.innerHTML = html) : openSheet(html);
   const root = page ? box : $('#sheet-inner');
@@ -3439,7 +3443,7 @@ async function loadGeo() {
   try { const get = (f, k) => textOf('data/' + f, k).catch(() => textOf(f, k));   // data/ 폴더 우선, 루트에 올라가 있어도 동작
     const [w, k] = await Promise.all([get('geo-world.json', 'EMBED_GEO_WORLD'), get('geo-kr.json', 'EMBED_GEO_KR')]); S.geoWorld = JSON.parse(w); S.geoKr = JSON.parse(k); return true; } catch (e) { console.warn(e); return false; }
 }
-const OV_PIN = { GU: [13.45, 144.78], SG: [1.35, 103.82], HK: [22.32, 114.17], MO: [22.2, 113.55], MP: [15.18, 145.75] };   // 작은 섬·도시국가 (지도 경계 없음)
+const OV_PIN = { GU: [13.45, 144.78], SG: [1.35, 103.82], HK: [22.32, 114.17], MO: [22.2, 113.55], MP: [15.18, 145.75], NR: [-0.5285, 166.9335], CK: [-21.2355, -159.779], MH: [7.1, 171.3], PW: [7.36, 134.48], FM: [6.9, 158.2], KI: [1.45, 173.0], TV: [-8.52, 179.2] };   // 작은 섬·도시국가 (지도 경계 없음)
 function geoCenter(cc) {
   if (OV_PIN[cc]) return { lat: OV_PIN[cc][0], lng: OV_PIN[cc][1] };
   const f = S.geoWorld?.features.find(x => x.properties.cc === cc); if (!f) return null;
@@ -3471,7 +3475,7 @@ function travelStats() {
   for (const l of S.db.lived || []) if ((l.country || 'KR') === 'KR') { const k = doKey(l); if (k && !doCnt[k]) doCnt[k] = 1; }   /* 살았던 시·도도 색칠 */
   for (const t of S.db.trips) if (t.country === 'KR' && (dday(t) ?? -1) < 0) for (const it of t.items || []) { const p = it.place_id && placeById(it.place_id); const k = p && doKey(p); if (k && !doCnt[k]) doCnt[k] = 1; }
   const saved = {}; for (const p of S.db.places) if ((p.country || 'KR') === 'KR' && p.type !== 'mine') { const k = doKey(p); if (k) saved[k] = (saved[k] || 0) + 1; }
-  let km = 0; if (home && hasCoord(home)) { for (const { p } of logs) if (hasCoord(p)) km += haversine(home, p) * 2; for (const o of done) for (const x of o.trips) if (x.st === 'done' && x.loc) { const R = tripRoute(x.t), h0 = [home.lat, home.lng], d0 = [x.loc.lat, x.loc.lng]; km += kmOf([h0, ...R.out, d0]) + kmOf([d0, ...R.back, h0]); } }   /* 11/07 경유 포함 */
+  let km = 0; if (home && hasCoord(home)) { for (const { p } of logs) if (hasCoord(p)) km += haversine(home, p) * 2; for (const o of done) for (const x of o.trips) if (x.st === 'done' && x.loc) { const R = tripRoute(x.t), h0 = [home.lat, home.lng], d0 = [x.loc.lat, x.loc.lng]; const pv = grpPrev(x.t); km += kmOf([pv ? [pv.lat, pv.lng] : h0, ...R.out, d0]) + (grpLast(x.t) ? kmOf([d0, ...R.back, h0]) : 0); } }   /* 11/07 경유 포함 */
   const fam = familyNames(), seasons = new Set(logs.map(({ v }) => v.date && seasonNow(new Date(v.date + 'T00:00:00'))).filter(Boolean));
   const txt = p => [p.name, p.desc, p.pros, ...(p.tags || [])].join(' ');
   return { home, visitedP, logs, done, plan, doCnt, saved, km: Math.round(km), seasons, photos: photoCount(),
@@ -3483,7 +3487,7 @@ function travelStats() {
 /* 11/07 아빠 출장: 해외 여행에 아빠 혼자만 있으면 = 아빠의 출장 */
 const dadName = () => familyNames().find(n => /아빠/.test(n)) || familyNames()[0];
 function isBiz(t) { if (!t || !t.country) return false; if (t.kind === 'biz') return true; if (t.kind === 'fam' || t.country === 'KR') return false; const w = tripWho(t); return w.length === 1 && w[0] === dadName(); }   /* 11/07 t.kind: 'biz' 출장 · 'fam' 가족 · 없음 = 자동(해외 + 아빠 혼자) */
-window.jjBiz = () => S.db.trips.filter(isBiz).map(t => ({ id: t.id, title: t.title, city: t.city, country: t.country, year: t.year, start: t.start, end: t.end, memo: t.memo, lat: t.lat, lng: t.lng }));   /* 12/27 준준지도가 읽는 아빠 출장 목록 */
+window.jjBiz = () => S.db.trips.filter(isBiz).map(t => ({ id: t.id, title: t.title, city: t.city, country: t.country, year: t.year, start: t.start, end: t.end, ym: t.ym, grp: t.grp, seq: t.seq, memo: t.memo, lat: t.lat, lng: t.lng }));   /* 12/27 준준지도가 읽는 아빠 출장 목록 */
 const tripDone = t => (dday(t) ?? -1) < 0;
 /* 11/07 배지 = 단계형 시리즈 (국내·해외·가족·기록·아빠 출장) — 단계 하나하나가 배지 1개 */
 function badgeSeries(s) {
@@ -3516,7 +3520,7 @@ function badgeSeries(s) {
     X('가족·기록', '💬', '이야기꾼', (S.db.social || []).filter(x => x.k === 'c').length, [1, 10, 50, 100], n => `댓글 ${n}개`, '사진·기록에 단 댓글'),
     X('가족·기록', '🏠', '우리 집들', (S.db.lived || []).length, [3, 5], n => `집 ${n}곳`, '살았던 곳'),
     X('아빠 출장', '💼', '출장 나라', bizCc.size, [1, 3, 5, 10, 20], n => n === 1 ? '첫 출장' : `출장 ${n}개국`, '아빠 혼자 간 해외'),
-    X('아빠 출장', '🛫', '출장 횟수', biz.length, [3, 10, 20, 50], n => `출장 ${n}번`, '아빠 혼자 간 해외 여행 수'),
+    X('아빠 출장', '🛫', '출장 횟수', new Set(biz.map(t => t.grp || t.id)).size, [3, 10, 20, 50], n => `출장 ${n}번`, '아빠 혼자 간 해외 (한 번에 여러 나라 = 1번)'),
     X('아빠 출장', '🗺', '출장 대륙', bizCont.size, [2, 3, 4], n => `출장 ${n}대륙`, '출장으로 간 대륙') ];
 }
 function badgeList(s) {                                              // 단계 하나 = 배지 하나 (개수·새 배지 알림용)
@@ -3539,7 +3543,7 @@ function travelLogHtml(mode) {                                        // 11/07 �
   const D = x => x ? `${+x.slice(5, 7)}/${+x.slice(8, 10)}` : '', ent = [];
   for (const t of S.db.trips) { const r = tripRange(t); if (!r) continue;   /* 11/07 지도 모드 상관없이 항상 전체 (ZED 결정 A) */
     const n = tripVisits(t).length, fut = r[0] > today(), ov = t.country && t.country !== 'KR';
-    ent.push({ d: r[0], k: fut ? 'plan' : isBiz(t) ? 'biz' : ov ? 'ov' : 'kr', html: `<button class="tl-i" data-tlt="${t.id}">${D(r[0])}${r[1] !== r[0] ? '~' + D(r[1]) : ''} <b>${ov ? (isBiz(t) ? '💼 ' : '✈ ') : ''}${esc(tripName(t))}</b>${n > 1 ? `<small>${n}곳</small>` : ''}${fut ? '<small>예정</small>' : ''}</button>` }); }
+    ent.push({ d: r[0], k: fut ? 'plan' : isBiz(t) ? 'biz' : ov ? 'ov' : 'kr', html: `<button class="tl-i" data-tlt="${t.id}">${t.ym ? +r[0].slice(5, 7) + '월' : D(r[0]) + (r[1] !== r[0] ? '~' + D(r[1]) : '')} <b>${ov ? (isBiz(t) ? '💼 ' : '✈ ') : ''}${esc(tripName(t))}</b>${n > 1 ? `<small>${n}곳</small>` : ''}${fut ? '<small>예정</small>' : ''}</button>` }); }
   for (const p of S.db.places) { if (p.type !== 'spot') continue; const ov = (p.country || 'KR') !== 'KR';
     for (const v of p.visitLog || []) if (v.date && !v.trip) ent.push({ d: v.date, k: ov ? 'ov' : 'kr', html: `<button class="tl-i" data-tlp="${p.id}">${D(v.date)} <b>${ov ? '✈ ' : ''}${esc(p.name)}</b></button>` }); }
   for (const l of S.db.lived || []) if (l.from) { const ov = (l.country || 'KR') !== 'KR';   /* 11/07 해외 살이(가나 등)는 국내 지도에서도 「파견」으로 */
@@ -3607,6 +3611,10 @@ function gcLine(wps) {                                              // 경유지
   for (let i = 1; i < out.length; i++) { while (out[i][1] - out[i - 1][1] > 180) out[i][1] -= 360; while (out[i][1] - out[i - 1][1] < -180) out[i][1] += 360; }
   return out;
 }
+function wrapArc(L) {   /* 12/27 날짜변경선을 넘는 항로 = 두 토막으로 잘라 반대쪽 가장자리에서 이어 그림(하와이·쿡 제도·에콰도르) */
+  const out = [[]]; let z = null; for (const [a, o] of L) { const k = Math.floor((o + 180) / 360), q = [a, o - k * 360]; if (z != null && k !== z) { const e = k > z ? 180 : -180; out[out.length - 1].push([a, e]); out.push([[a, -e]]); } out[out.length - 1].push(q); z = k; }
+  return out.filter(p => p.length > 1);
+}
 function tripRoute(t) {                                             // 여행 경유: via(갈 때) · viaBack(올 때, 없으면 같음)
   const out = (t.via || []).map(apLL).filter(Boolean), bk = t.viaBack ? t.viaBack.map(apLL).filter(Boolean) : out.slice().reverse();
   const same = !t.viaBack || t.viaBack.join() === (t.via || []).slice().reverse().join();
@@ -3657,13 +3665,14 @@ async function drawGlobe(s, C, st) {
   const grat = mk('path', { fill: 'none', stroke: isDark() ? 'rgba(255,255,255,.06)' : 'rgba(14,58,75,.08)', 'stroke-width': .6 }), gratD = d3.geoGraticule10();
   const stOf = cc => cc === 'KR' ? 'home' : s.done.some(o => o.cc === cc) ? 'done' : s.plan.some(o => o.cc === cc) ? 'plan' : '';
   const gC = mk('g'), countries = S.geoWorld.features.map(f => { const x = stOf(f.properties.cc); const p = mk('path', { fill: x === 'home' ? C.home : x === 'done' ? doneFill(f.properties.cc, C) : x === 'plan' ? C.plan : C.land, 'fill-opacity': x ? .9 : 1, stroke: isDark() ? '#0d1b22' : '#fff', 'stroke-width': .5 }, gC); if (x) { const t = mk('title', {}, p); t.textContent = f.properties.n; } return { f, p }; });
-  const gA = mk('g'), arcs = [], planes = [], viaSeen = new Set();
+  const gA = mk('g'), arcs = [], planes = [], viaSeen = new Set(), once = new Set();
   const ipPath = cs => { const legs = cs.slice(1).map((c, i) => ({ ip: d3.geoInterpolate(cs[i], c), d: d3.geoDistance(cs[i], c) })), tot = legs.reduce((a, l) => a + l.d, 0) || 1;   // 여러 구간을 이어 나는 비행기
     return k => { let x = k * tot; for (const l of legs) { if (x <= l.d || l === legs[legs.length - 1]) return l.ip(l.d ? Math.min(1, x / l.d) : 0); x -= l.d; } }; };
   for (const o of [...s.done, ...s.plan]) for (const x of o.trips) { if (!x.loc) continue; const to = [x.loc.lng, x.loc.lat], plan = x.st === 'plan';
-    const R = tripRoute(x.t), xy = ll => [ll[1], ll[0]], cOut = [hm, ...R.out.map(xy), to]; R.codes.forEach(c => viaSeen.add(c));   /* 11/07 경유 공항 거쳐 */
+    const pv = grpPrev(x.t), key = `${to}|${pv ? pv.city : ''}`; if (isBiz(x.t)) { if (once.has(key)) continue; once.add(key); }   /* 12/27 같은 출장지는 항로 하나 */
+    const R = tripRoute(x.t), xy = ll => [ll[1], ll[0]], cOut = [pv ? [pv.lng, pv.lat] : hm, ...R.out.map(xy), to]; R.codes.forEach(c => viaSeen.add(c));   /* 11/07 경유 공항 거쳐 */
     arcs.push({ geo: { type: 'LineString', coordinates: cOut }, p: mk('path', { fill: 'none', stroke: arcColorOf(x.t, plan, C), 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-dasharray': plan ? '2 6' : '', class: plan ? 'tm-arc plan' : '' }, gA) });
-    if (!R.same) arcs.push({ geo: { type: 'LineString', coordinates: [to, ...R.back.map(xy), hm] }, p: mk('path', { fill: 'none', stroke: arcColorOf(x.t, plan, C), 'stroke-width': 1.8, 'stroke-opacity': .55, 'stroke-linecap': 'round', 'stroke-dasharray': '5 5' }, gA) });
+    if (pv ? grpLast(x.t) : !R.same) arcs.push({ geo: { type: 'LineString', coordinates: [to, ...R.back.map(xy), hm] }, p: mk('path', { fill: 'none', stroke: arcColorOf(x.t, plan, C), 'stroke-width': 1.8, 'stroke-opacity': .55, 'stroke-linecap': 'round', 'stroke-dasharray': '5 5' }, gA) });
     if (!REDUCE()) { const g = mk('g', { class: 'gl-plane', ...(tripWho(x.t).length === 1 && !plan ? { style: `color:${arcColorOf(x.t, plan, C)};fill:${arcColorOf(x.t, plan, C)}` } : {}) }, gA); mk('path', { d: PLANE_D, transform: 'translate(10,-9.6) scale(-.8,.8)' }, g);   /* 그림의 머리가 왼쪽이라 좌우 뒤집어 진행 방향(거점 → 여행지)을 보게 */ planes.push({ ip: ipPath(cOut), off: Math.random(), e: g }); } }
   const lv = livedSorted().filter(hasCoord), lvLine = lv.length > 1 ? mk('path', { fill: 'none', stroke: C.wish, 'stroke-width': 2, 'stroke-dasharray': '1 6', 'stroke-linecap': 'round' }, gA) : null;
   const lvGeo = { type: 'LineString', coordinates: lv.flatMap((h, i) => [...(i ? livedLeg(lv[i - 1], h).map(ll => [ll[1], ll[0]]) : []), [h.lng, h.lat]]) };   // 11/07 해외 이사 경유
@@ -3676,7 +3685,7 @@ async function drawGlobe(s, C, st) {
     mk('circle', { r: r + 2.5, fill: ring }, g); if (src) mk('image', { href: src, x: -r, y: -r, width: r * 2, height: r * 2, 'clip-path': `url(#${id})`, preserveAspectRatio: 'xMidYMid slice' }, g); else mk('circle', { r, fill: ring }, g);
     if (label) { const t = mk('text', { y: r + 14, 'text-anchor': 'middle', class: 'gl-lbl' }, g); t.textContent = label; }
     g.addEventListener('click', onClick); pins.push({ ll, g }); };
-  for (const o of [...s.done, ...s.plan]) for (const x of o.trips) if (x.loc) pinImg([x.loc.lng, x.loc.lat], (tripCoverStyle(x.t).match(/url\('([^']+)'\)/) || [])[1], 15, x.st === 'plan' ? C.plan : '#fff', () => tripTitle(x.t), '');   // 나라 이름표와 겹치지 않게 도시명 생략
+  for (const o of [...s.done, ...s.plan]) for (const x of o.trips) if (x.loc && !(isBiz(x.t) && o.trips.some(y => y !== x && isBiz(y.t) && y.loc && y.loc.lat === x.loc.lat && y.loc.lng === x.loc.lng && o.trips.indexOf(y) < o.trips.indexOf(x)))) pinImg([x.loc.lng, x.loc.lat], (tripCoverStyle(x.t).match(/url\('([^']+)'\)/) || [])[1], 15, x.st === 'plan' ? C.plan : '#fff', () => tripTitle(x.t), '');   // 나라 이름표와 겹치지 않게 도시명 생략
   const HOUSE_D = 'M12 3.2 2.6 11.6h2.9v8.2h5v-5.2h3v5.2h5v-8.2h2.9z';
   lv.forEach((h, i) => { const ph = (h.photos || []).map(x => photoUrl(x.path)).find(Boolean), g = mk('g', { class: 'gl-pin gl-lv' }, gP), id = 'glh' + i;   // 살았던 곳: 보라 네모 + 집 아이콘 (사진 있으면 사진 + 집 배지)
     if (ph) { const cp = mk('clipPath', { id }, defs); mk('rect', { x: -11, y: -11, width: 22, height: 22, rx: 5 }, cp); mk('rect', { x: -13, y: -13, width: 26, height: 26, rx: 6, fill: C.wish }, g); mk('image', { href: ph, x: -11, y: -11, width: 22, height: 22, 'clip-path': `url(#${id})`, preserveAspectRatio: 'xMidYMid slice' }, g);
@@ -3750,20 +3759,23 @@ async function drawTravelCard(mode) {
     const LPOS = { KR: [35.6, 123.9], VN: [21.2, 105.4], TH: [16.2, 99.4], US: [39.5, -98.5], RU: [61, 96], CA: [58, -100], JP: [37.8, 140.5], AU: [-25, 134], CN: [33, 104], GU: [13.45, 144.78], SG: [1.35, 103.82], HK: [22.32, 114.17], MP: [15.18, 145.75] };   // 겹치지 않게 손본 이름 위치
     const lblStrong = (cc, ko, x) => { const c = LPOS[cc] || (geoCenter(cc) && [geoCenter(cc).lat, geoCenter(cc).lng]); if (!c) return; const pin = OV_PIN[cc];
       L.marker(c, { interactive: false, zIndexOffset: -500, icon: L.divIcon({ className: 'tm-cl ' + x, iconSize: [150, 34], iconAnchor: [75, pin ? -26 : 17], html: `<b>${esc(ko)}</b><small>${esc(enName(cc).toUpperCase())}</small>` }) }).addTo(strong); };
-    for (const o of [...s.done, ...s.plan]) if (!S.geoWorld.features.some(f => f.properties.cc === o.cc)) lblStrong(o.cc, G_COUNTRY_KO[o.cc] || COUNTRY_EN[o.cc] || o.cc, o.state);
+    for (const o of [...s.done, ...s.plan]) if (!S.geoWorld.features.some(f => f.properties.cc === o.cc)) lblStrong(o.cc, ccKo(o.cc), o.state);
     for (const f of S.geoWorld.features) { const cc = f.properties.cc, x = st(cc), c = geoCenter(cc); if (!c || !cc) continue;
       const ll = LPOS[cc] || [c.lat, c.lng];
       if (x) lblStrong(cc, f.properties.n, x);
       else L.marker(ll, { interactive: false, zIndexOffset: -900, icon: L.divIcon({ className: 'tm-cl faint', iconSize: [120, 16], iconAnchor: [60, 8], html: `<b>${esc(f.properties.n)}</b>` }) }).addTo(faint); }
     const showFaint = () => { map.getZoom() >= 3.5 ? map.addLayer(faint) : map.removeLayer(faint); }; map.on('zoomend', showFaint);
+    const once = new Set(), same = x => { const pv = grpPrev(x.t), k = `${x.loc.lat},${x.loc.lng}`, a = k + '|' + (pv ? pv.city : '') + (isBiz(x.t) ? 'b' : x.t.id), m = k + (isBiz(x.t) ? 'b' : x.t.id), r = { pv, arc: !once.has(a), pin: !once.has('p' + m) }; once.add(a); once.add('p' + m); return r; },   /* 12/27 같은 곳 출장 여러 번 = 항로·핀 하나 */
+      bizAt = x => S.db.trips.filter(t => isBiz(t) && t.lat === x.loc.lat && t.lng === x.loc.lng).sort((a, b) => (a.start || '').localeCompare(b.start || '')), bizWhen = x => bizAt(x).map(t => t.start ? `${t.start.slice(0, 4)}.${+t.start.slice(5, 7)}` : t.year).join(' · ');
     const viaSeen = new Set(); const hm = s.home && hasCoord(s.home) ? [s.home.lat, s.home.lng] : [37.58, 127.21];
     for (const o of [...s.done, ...s.plan]) for (const x of o.trips) { if (!x.loc) continue; const ll = [x.loc.lat, x.loc.lng], plan = x.st === 'plan';
-      const R = tripRoute(x.t), arc = gcLine([hm, ...R.out, ll]); (S.tmArcs ||= []).push(arc); R.codes.forEach(c => viaSeen.add(c));   /* 11/07 실제 경유 공항을 거치는 최단 경로 */
-      L.polyline(arc, { color: arcColorOf(x.t, plan, C), weight: 2.5, opacity: .9, dashArray: plan ? '2 8' : null, lineCap: 'round', className: plan ? 'tm-arc plan' : 'tm-arc', interactive: false }).addTo(map);
-      if (!R.same) { const bk = gcLine([ll, ...R.back, hm]); S.tmArcs.push(bk); L.polyline(bk, { color: arcColorOf(x.t, plan, C), weight: 2, opacity: .55, dashArray: '6 6', lineCap: 'round', interactive: false }).addTo(map); }   // 올 때 다른 경유 = 옅은 점선
+      const Q = same(x), R = tripRoute(x.t), arc = gcLine([Q.pv ? [Q.pv.lat, Q.pv.lng] : hm, ...R.out, ll]); const AW = wrapArc(arc); if (Q.arc) (S.tmArcs ||= []).push(...AW.filter(p => p.length > 8)); R.codes.forEach(c => viaSeen.add(c));   /* 11/07 실제 경유 공항을 거치는 최단 경로 */
+      if (Q.arc) L.polyline(AW, { color: arcColorOf(x.t, plan, C), weight: 2.5, opacity: .9, dashArray: plan ? '2 8' : null, lineCap: 'round', className: plan ? 'tm-arc plan' : 'tm-arc', interactive: false }).addTo(map);
+      if (Q.pv ? Q.arc && grpLast(x.t) : !R.same) { const bk = wrapArc(gcLine([ll, ...R.back, hm])); (S.tmArcs ||= []).push(...bk.filter(p => p.length > 8)); L.polyline(bk, { color: arcColorOf(x.t, plan, C), weight: 2, opacity: .55, dashArray: '6 6', lineCap: 'round', interactive: false }).addTo(map); }   // 올 때 다른 경유 = 옅은 점선
+      if (!Q.pin) continue; const many = isBiz(x.t) && bizAt(x).length > 1 ? bizWhen(x) : '';
       const m = tmPhIcon((tripCoverStyle(x.t).match(/url\('([^']+)'\)/) || [])[1], plan ? '✈' : '●', arcColorOf(x.t, plan, C), 44, plan ? 'plan' : '');
-      L.marker(ll, { icon: m }).addTo(map).bindTooltip(`${esc(tripName(x.t))} · ${x.t.year || ''}${plan ? ' (예정)' : ''}${isBiz(x.t) ? ' · 💼 아빠의 출장' : ''}`, { direction: 'top', offset: [0, -20] })
-        .bindPopup(card((tripCoverStyle(x.t).match(/url\('([^']+)'\)/) || [])[1], `${tripName(x.t)} ${x.t.year || ''}`, plan ? '예정된 여행' : isBiz(x.t) ? '💼 아빠의 출장' : '다녀온 여행', ''), { className: 'tm-popw', closeButton: false }).on('click', () => tripTitle(x.t));
+      L.marker(ll, { icon: m }).addTo(map).bindTooltip(`${esc(tripName(x.t))} · ${many || x.t.year || ''}${plan ? ' (예정)' : ''}${isBiz(x.t) ? ' · 💼 아빠의 출장' : ''}`, { direction: 'top', offset: [0, -20] })
+        .bindPopup(card((tripCoverStyle(x.t).match(/url\('([^']+)'\)/) || [])[1], `${tripName(x.t)} ${many || x.t.year || ''}`, plan ? '예정된 여행' : isBiz(x.t) ? '💼 아빠의 출장' : '다녀온 여행', ''), { className: 'tm-popw', closeButton: false }).on('click', () => tripTitle(x.t));
     }
     L.marker(hm, { icon: L.divIcon({ className: 'tm-home', html: '⌂', iconSize: [26, 26] }) }).addTo(map).bindTooltip('우리 집');
     for (const l of S.db.lived || []) [...(l.viaIn || []), ...(l.viaOut || [])].forEach(c => viaSeen.add(c));
@@ -4294,7 +4306,7 @@ function openGrowthPicker(o) {                                      // 11/07 성
 /* ---------------- 애니메이션 · 장소 타이틀 (11/04) — 「동작 줄이기」 설정이면 모두 끔 ---------------- */
 const PLANE_D = 'M2 11 L10 10 L14 3 L16 3 L13.5 10 L20 10 L22 7.5 L23.5 7.5 L22.5 12 L23.5 16.5 L22 16.5 L20 14 L13.5 14 L16 21 L14 21 L10 14 L2 13 Z';   // 비행기 그림 (원본은 머리가 왼쪽 → 쓸 때 좌우 뒤집음) — 윈도우 이모지(파란 네모) 대신 직접 그림
 const REDUCE = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const CITY_EN = { '바티칸 시국': 'Vatican City', 바티칸: 'Vatican', 베네치아: 'Venezia', 시에나: 'Siena', 피사: 'Pisa', 아말피: 'Amalfi', 포지타노: 'Positano', 소렌토: 'Sorrento', 폼페이: 'Pompeii', 카프리: 'Capri', 인터라켄: 'Interlaken', 취리히: 'Zürich', 루체른: 'Luzern', 제네바: 'Genève', 도쿄: 'Tokyo', 오사카: 'Osaka', 후쿠오카: 'Fukuoka', 삿포로: 'Sapporo', 오키나와: 'Okinawa', 타이베이: 'Taipei', 홍콩: 'Hong Kong', 싱가포르: 'Singapore', 세부: 'Cebu', 보라카이: 'Boracay', 발리: 'Bali', 푸켓: 'Phuket', 치앙마이: 'Chiang Mai', 하노이: 'Hanoi', 호치민: 'Ho Chi Minh', 푸꾸옥: 'Phu Quoc', 하와이: 'Hawaii', 뉴욕: 'New York', 로마: 'Roma', 피렌체: 'Firenze', 나폴리: 'Napoli', 베네치아: 'Venezia', 베니스: 'Venezia', 밀라노: 'Milano', 파리: 'Paris', 런던: 'London', 바르셀로나: 'Barcelona', 마드리드: 'Madrid', 프라하: 'Praha', 빈: 'Wien', 아크라: 'Accra', 나트랑: 'Nha Trang', 다낭: 'Da Nang', 방콕: 'Bangkok', 괌: 'Guam', 평창: 'Pyeongchang', 시드니: 'Sydney', 도쿄: 'Tokyo', 오사카: 'Osaka', 후쿠오카: 'Fukuoka', 삿포로: 'Sapporo', 오키나와: 'Okinawa', 하노이: 'Hanoi', 호치민: 'Ho Chi Minh', 푸꾸옥: 'Phu Quoc', 치앙마이: 'Chiang Mai', 푸켓: 'Phuket', 싱가포르: 'Singapore', 홍콩: 'Hong Kong', 타이베이: 'Taipei', 세부: 'Cebu', 발리: 'Bali', 사이판: 'Saipan', 하와이: 'Hawaii', 제주: 'Jeju', 부산: 'Busan', 강릉: 'Gangneung', 서울: 'Seoul', 경주: 'Gyeongju', 여수: 'Yeosu', 속초: 'Sokcho', 양평: 'Yangpyeong', 가평: 'Gapyeong', 테마: 'Tema', 아크라: 'Accra' };
+const CITY_EN = { 송클라: 'Songkhla', 만타: 'Manta', 수바: 'Suva', 라로통가: 'Rarotonga', 파로: 'Faro', 브뤼셀: 'Brussels', 나우루: 'Nauru', 마주로: 'Majuro', 호놀룰루: 'Honolulu', 팔라우: 'Palau', '바티칸 시국': 'Vatican City', 바티칸: 'Vatican', 베네치아: 'Venezia', 시에나: 'Siena', 피사: 'Pisa', 아말피: 'Amalfi', 포지타노: 'Positano', 소렌토: 'Sorrento', 폼페이: 'Pompeii', 카프리: 'Capri', 인터라켄: 'Interlaken', 취리히: 'Zürich', 루체른: 'Luzern', 제네바: 'Genève', 도쿄: 'Tokyo', 오사카: 'Osaka', 후쿠오카: 'Fukuoka', 삿포로: 'Sapporo', 오키나와: 'Okinawa', 타이베이: 'Taipei', 홍콩: 'Hong Kong', 싱가포르: 'Singapore', 세부: 'Cebu', 보라카이: 'Boracay', 발리: 'Bali', 푸켓: 'Phuket', 치앙마이: 'Chiang Mai', 하노이: 'Hanoi', 호치민: 'Ho Chi Minh', 푸꾸옥: 'Phu Quoc', 하와이: 'Hawaii', 뉴욕: 'New York', 로마: 'Roma', 피렌체: 'Firenze', 나폴리: 'Napoli', 베네치아: 'Venezia', 베니스: 'Venezia', 밀라노: 'Milano', 파리: 'Paris', 런던: 'London', 바르셀로나: 'Barcelona', 마드리드: 'Madrid', 프라하: 'Praha', 빈: 'Wien', 아크라: 'Accra', 나트랑: 'Nha Trang', 다낭: 'Da Nang', 방콕: 'Bangkok', 괌: 'Guam', 평창: 'Pyeongchang', 시드니: 'Sydney', 도쿄: 'Tokyo', 오사카: 'Osaka', 후쿠오카: 'Fukuoka', 삿포로: 'Sapporo', 오키나와: 'Okinawa', 하노이: 'Hanoi', 호치민: 'Ho Chi Minh', 푸꾸옥: 'Phu Quoc', 치앙마이: 'Chiang Mai', 푸켓: 'Phuket', 싱가포르: 'Singapore', 홍콩: 'Hong Kong', 타이베이: 'Taipei', 세부: 'Cebu', 발리: 'Bali', 사이판: 'Saipan', 하와이: 'Hawaii', 제주: 'Jeju', 부산: 'Busan', 강릉: 'Gangneung', 서울: 'Seoul', 경주: 'Gyeongju', 여수: 'Yeosu', 속초: 'Sokcho', 양평: 'Yangpyeong', 가평: 'Gapyeong', 테마: 'Tema', 아크라: 'Accra' };
 Object.assign(CITY_EN, Object.fromEntries('서울 Seoul|부산 Busan|대구 Daegu|인천 Incheon|광주 Gwangju|대전 Daejeon|울산 Ulsan|세종 Sejong|경기 Gyeonggi|강원 Gangwon|충북 Chungbuk|충남 Chungnam|전북 Jeonbuk|전남 Jeonnam|경북 Gyeongbuk|경남 Gyeongnam|제주 Jeju|서귀포 Seogwipo|수원 Suwon|성남 Seongnam|용인 Yongin|고양 Goyang|일산 Ilsan|파주 Paju|남양주 Namyangju|덕소 Deokso|양평 Yangpyeong|가평 Gapyeong|포천 Pocheon|이천 Icheon|여주 Yeoju|안성 Anseong|평택 Pyeongtaek|화성 Hwaseong|안산 Ansan|시흥 Siheung|김포 Gimpo|강화 Ganghwa|송도 Songdo|영종도 Yeongjongdo|을왕리 Eurwangni|대부도 Daebudo|제부도 Jebudo|춘천 Chuncheon|원주 Wonju|강릉 Gangneung|속초 Sokcho|양양 Yangyang|고성 Goseong|동해 Donghae|삼척 Samcheok|태백 Taebaek|정선 Jeongseon|영월 Yeongwol|평창 Pyeongchang|대관령 Daegwallyeong|용평 Yongpyeong|알펜시아 Alpensia|홍천 Hongcheon|인제 Inje|철원 Cheorwon|화천 Hwacheon|횡성 Hoengseong|청주 Cheongju|충주 Chungju|제천 Jecheon|단양 Danyang|괴산 Goesan|천안 Cheonan|아산 Asan|공주 Gongju|부여 Buyeo|보령 Boryeong|대천 Daecheon|태안 Taean|안면도 Anmyeondo|서산 Seosan|당진 Dangjin|전주 Jeonju|군산 Gunsan|익산 Iksan|남원 Namwon|무주 Muju|고창 Gochang|부안 Buan|목포 Mokpo|여수 Yeosu|순천 Suncheon|광양 Gwangyang|담양 Damyang|보성 Boseong|해남 Haenam|완도 Wando|진도 Jindo|신안 Sinan|포항 Pohang|경주 Gyeongju|안동 Andong|구미 Gumi|영주 Yeongju|문경 Mungyeong|울진 Uljin|영덕 Yeongdeok|울릉도 Ulleungdo|울릉 Ulleung|독도 Dokdo|창원 Changwon|마산 Masan|진해 Jinhae|김해 Gimhae|통영 Tongyeong|거제 Geoje|남해 Namhae|진주 Jinju|사천 Sacheon|하동 Hadong|양산 Yangsan|밀양 Miryang|해운대 Haeundae|광안리 Gwangalli|기장 Gijang|우도 Udo|성산 Seongsan|애월 Aewol|한림 Hallim|협재 Hyeopjae|중문 Jungmun|설악산 Seoraksan|지리산 Jirisan|한라산 Hallasan|내장산 Naejangsan|에버랜드 Everland|롯데월드 Lotte World'.split('|').map(x => x.split(' ')).filter(([k]) => !CITY_EN[k])));   /* 11/07 국내 시·군·관광지 영문 (표준 로마자) */
 function regionEn(cc) { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc) || cc; } catch { return cc || ''; } }
 function fmtCoord(ll) { if (!ll || ll.lat == null) return ''; const a = Math.abs(+ll.lat).toFixed(2) + '°' + (ll.lat >= 0 ? 'N' : 'S'), b = Math.abs(+ll.lng).toFixed(2) + '°' + (ll.lng >= 0 ? 'E' : 'W'); return `${a}  ${b}`; }
@@ -4308,7 +4320,7 @@ function tripTitleParts(t) {                                       // 여행 →
   const au = t.cover ? null : tripAuto(t), c = t.cover || tripCity(t), en = t.en || (au ? au.en : enName(c, t.country));
   const { start, end } = tripDates(t); const d = x => x ? `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, '0')}.${String(x.getDate()).padStart(2, '0')}` : '';
   const loc = (t.lat != null ? { lat: t.lat, lng: t.lng } : null) || (t.items || []).map(i => i.place_id && placeById(i.place_id)).find(p => p && hasCoord(p)) || S.db.bases.find(b => b.country === t.country && hasCoord(b)) || (S.geoWorld && geoCenter(t.country));
-  return [en, [t.country === 'KR' ? (/[가-힣]/.test(c) ? c : 'KOREA') : au?.many ? au.sub : regionEn(t.country), start ? d(start) + (end && +end !== +start ? ' — ' + d(end).slice(5) : '') : t.year].filter(Boolean).join(' · '), fmtCoord(loc)];
+  return [en, [t.country === 'KR' ? (/[가-힣]/.test(c) ? c : 'KOREA') : au?.many ? au.sub : regionEn(t.country), t.ym ? ymTxt(t) : start ? d(start) + (end && +end !== +start ? ' — ' + d(end).slice(5) : '') : t.year].filter(Boolean).join(' · '), fmtCoord(loc)];
 }
 function tripTitle(t) { locTitle(...tripTitleParts(t)); }
 
