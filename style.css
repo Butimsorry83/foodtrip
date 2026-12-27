@@ -1662,3 +1662,12 @@ body.tm-full-on { overflow: hidden; }
 #map.leaflet-container.is-photo .leaflet-tile-pane { filter: none !important; }
 @media (max-width: 860px) { .lay-menu { right: auto; left: 50%; transform: translateX(-50%); } }
 .map-mode:has(.lay-btn[aria-expanded="true"]) { z-index: 1010; }
+
+/* ---------- 12/27 홈: 상식 퀴즈·놀이 바로가기 ---------- */
+.pl-card { background: var(--bg-card, var(--bg)); border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.pl-card.ph { margin: 10px 0 0; } .pl-card.pc { margin: 0 0 34px; } .pc-quick button { padding-left: 13px !important; padding-right: 13px !important; }
+#view-home .pl-card .pl-q { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-radius: 14px; padding: 13px 14px; background: linear-gradient(100deg, #ff7a1a, #f4a400); color: #fff; cursor: pointer; }
+.pl-q i { font-style: normal; font-size: 30px; line-height: 1; } .pl-q span { flex: 1; min-width: 0; } .pl-q b { display: block; font: 700 calc(17px * var(--fz, 1)) var(--font-head); white-space: nowrap; } .pl-q small { font-size: calc(13.5px * var(--fz, 1)); white-space: nowrap; } .pl-q em { flex: none; font-style: normal; font-weight: 700; background: #fff; color: #b34700; border-radius: 99px; padding: 8px 15px; font-size: calc(14px * var(--fz, 1)); }
+.pl-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .pl-card.pc .pl-g { grid-template-columns: repeat(8, 1fr); }
+#view-home .pl-g button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; border: 0; border-radius: 13px; background: var(--bg-subtle); color: var(--text-1); font: 500 calc(13px * var(--fz, 1)) var(--font-body); text-align: center; cursor: pointer; white-space: nowrap; }
+.pl-g i { font-style: normal; font-size: 22px; line-height: 1; }

@@ -2037,7 +2037,7 @@ function renderHomePhone(d) {
         <h1>${esc(d.title)},<br>어디로 갈까?</h1>
         <p class="sub">${esc(d.famName)} 휴양지 ${d.spots.length}곳, 맛집 ${d.rests.length}곳</p>
         <form class="ph-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"></form>
-        ${rtCard('ph')}
+        ${rtCard('ph')}${plCard('ph')}
         <div class="ph-quick"><button class="gold" data-act="today"><i>${ICO.eat}</i>오늘 뭐 먹지</button><button data-act="planner"><i>${ICO.plan}</i>여행 만들기</button><button data-act="explore"><i>${ICO.map}</i>지도로 찾기</button><button data-act="map3d"><i>${ICO.cube}</i>준준지도</button><button data-act="wish"><i>${ICO.star}</i>가고싶다</button></div>
       </div></div>
     ${fp ? `<div class="ph-feat"><div class="tile${img ? ' ph' : ' info'}" style="${img ? `background:linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,0) 50%),url('${img}') center/cover` : ''}">${!img ? `<div class="km">${di ? fmtKm(di.km) + '<small>km</small>' : '—'}</div><div class="sub">${di ? `${esc(baseShort())}에서 ${minText(di.min)}` : '위치 없음'}</div>` : ''}<span class="rank">이번 계절 ${S.heroIdx + 1}순위</span><span class="where">${fp.type === 'spot' ? '휴양지' : esc(cuisineOf(fp)[0] || '식당')} · ${esc(areaOf(fp))}</span></div>
@@ -2080,11 +2080,11 @@ function renderHomePC(d) {
       </div>
       <form class="pc-search" id="hero-search">${ICO.search}<input id="hq" type="search" placeholder="휴양지 · 식당 · 메뉴 검색" autocomplete="off"><button class="wt-btn">검색</button></form>
       ${rtCard('pc')}
-      <div class="pc-quick"><button class="gold" data-act="today">오늘 뭐 먹지</button><button data-act="planner">여행 만들기</button><button data-act="explore">지도로 찾기</button><button data-act="map3d">준준지도</button><button data-act="wish">★ 가고싶다</button></div>
+      <div class="pc-quick"><button class="gold" data-act="today">오늘 뭐 먹지</button><button type="button" data-plq>🧠 상식 퀴즈</button><button data-act="planner">여행 만들기</button><button data-act="explore">지도로 찾기</button><button data-act="map3d">준준지도</button><button data-act="wish">★ 가고싶다</button></div>
       ${n > 1 ? `<div class="pc-count">${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}</div><div class="pc-arrows"><button class="prev" data-act="feat-prev"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button><button data-act="feat-next"><span style="background-image:url('${asset('assets/wt-arrow.png')}')"></span></button></div>` : ''}
       ${d.feats.slice(0, 2).map((x, k) => dcard(d.feats[(i + k) % n], k)).join('')}
     </div></div>
-    <div class="pc-body">${roBanner()}
+    <div class="pc-body">${roBanner()}${plCard('pc')}
       <div class="pc-grid"><div><div class="sh"><h3>우리 가족 기록</h3><span>방문 사진 · 날짜 · 별점 · 한줄평</span><button class="lnk" data-act="explore-visited">전체 ${d.logs.length || d.visited.length} →</button></div>
         <div class="pc-logs">${logsHtml || '<div class="help">아직 기록이 없습니다.</div>'}</div></div>
         <div class="pc-side"><div class="pc-stat4"><div><b>${d.spots.length}</b><small>휴양지</small></div><div><b>${d.rests.length}</b><small>식당${d.nSaved ? ' · N저장 ' + d.nSaved : ''}</small></div><div><b class="gold">${d.totalVisits}</b><small>방문 기록</small></div><div><b>${d.trips.length}</b><small>여행</small></div></div>
@@ -4736,6 +4736,19 @@ function rtCard(k) {
     <div class="rt-sg" hidden></div>
     <div class="rt-ch">${rtBtn(rtHome(), '🏠')}${rtBtn(RT_WORK, '🏢')}${rtRec().filter(o => o.k !== 'h' && o.n !== RT_WORK.n).slice(0, k === 'nav' ? 0 : 2).map(o => rtBtn(o, '🕘')).join('')}<button type="button" data-rs><i>🗺️</i><span>지하철 노선도</span></button></div></section>`;
 }
+/* 12/27 홈: 상식 퀴즈와 놀이 바로가기 (ZED: 기능이 어디 있는지 몰라서 못 씀) */
+const PL_GO = [['🚄', '기차 여행', { a: 'kr', k: 'ktx' }], ['🛂', '지역 여권', { a: 'pass' }], ['🎨', '시·군 색칠', { a: 'kr', k: 'muni' }], ['🍎', '특산물 찾기', { a: 'kr', k: 'spec' }], ['🌸', '벚꽃·단풍', { a: 'kr', k: 'flo' }], ['🛣️', '휴게소', { a: 'kr', k: 'road' }], ['▶️', '여행 연대기', { a: 'tl' }], ['🎮', '전체 놀이', { a: 'menu' }]];
+function plCard(k) {
+  const t = window.JJTrivia ? JJTrivia.state() : null;
+  return `<section class="pl-card ${k}" data-pl><button type="button" class="pl-q" data-plq><i>🧠</i><span><b>${t && t.done ? '상식 퀴즈' : '오늘의 상식 3문제'}</b><small>${t && t.done ? `오늘은 다 풀었어요 · ${t.st}일 연속` : `${t ? t.who + ' · ' : ''}가족이 같은 문제`}</small></span><em>풀기</em></button>
+    <div class="pl-g">${PL_GO.map(([i, n], x) => `<button type="button" data-plg="${x}"><i>${i}</i><span>${n}</span></button>`).join('')}</div></section>`;
+}
+document.addEventListener('click', e => {
+  const q = e.target.closest?.('[data-plq]'), g = e.target.closest?.('[data-plg]');
+  if (q && window.JJTrivia) { if (JJTrivia.state().done) JJTrivia.open(); else JJTrivia.daily(); }
+  else if (g) rtSend(PL_GO[+g.dataset.plg][2]);
+});
+window.addEventListener('jjtrivia', () => { document.querySelectorAll('[data-pl]').forEach(c => { c.outerHTML = plCard(c.classList.contains('pc') ? 'pc' : 'ph'); }); });
 let RT_IX = null;
 async function rtIndex() {
   if (RT_IX) return RT_IX; const A = [];
